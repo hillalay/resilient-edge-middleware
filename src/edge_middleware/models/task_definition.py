@@ -1,10 +1,10 @@
 """Immutable definition of a logical task and its input references."""
 
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from edge_middleware.models._hash_validation import normalize_sha256
 from edge_middleware.models.resource_requirements import ResourceRequirements
 from edge_middleware.models.task_policy import TaskSecurityClass, TaskTransferability
 
@@ -41,12 +41,9 @@ class InputRequirementRef:
 
     def __post_init__(self) -> None:
         _validate_identifier(self.input_id, "input_id")
-        if self.content_hash is not None:
-            if type(self.content_hash) is not str:
-                raise TypeError("content_hash must be a string or None")
-            if re.fullmatch(r"[0-9a-fA-F]{64}", self.content_hash) is None:
-                raise ValueError("content_hash must contain 64 SHA-256 hex digits")
-            object.__setattr__(self, "content_hash", self.content_hash.lower())
+        object.__setattr__(
+            self, "content_hash", normalize_sha256(self.content_hash, "content_hash", allow_none=True)
+        )
         if self.size_bytes is not None:
             if type(self.size_bytes) is not int:
                 raise TypeError("size_bytes must be an int or None")
