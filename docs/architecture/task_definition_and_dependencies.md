@@ -44,12 +44,14 @@ tahminleri, düğümün kullanılabilir kapasitesi ve gerçek CPU/RAM ölçümle
 | `input_id` | `str` | Görev içindeki benzersiz mantıksal girdi kimliği. |
 | `content_hash` | `str` veya `None` | Önek içermeyen 64 onaltılık haneli isteğe bağlı SHA-256 özeti. Küçük harflerle saklanır. |
 | `size_bytes` | Negatif olmayan `int` veya `None` | Bayt cinsinden beklenen toplam boyut. `0` boş veriyi, `None` bilinmeyen boyutu ifade eder. |
+| `producer_output` | `ProducerOutputRef` veya `None` | Phase 6.2'de eklenen isteğe bağlı kaynak. `producer_task_id` ve `output_id` ile doğrudan önkoşulun adlandırılmış çıktısını belirtir. |
 
-Hash ve boyut birbirinden bağımsız olarak bilinmeyebilir. Örneğin, bir
-önkoşulun daha sonra üreteceği çıktı için yalnızca `input_id` verilebilir.
-Referans, girdinin hangi düğümde bulunduğu ya da doğrulandığı hakkında bilgi
-taşımaz. Çıktının girdi kimliğine bağlanması ve içeriğin doğrulanması sonraki
-Input ve Output sözleşmelerinin sorumluluğudur.
+Hash ve boyut birbirinden bağımsız olarak bilinmeyebilir. Henüz üretilmemiş
+bağımlı bir girdi, `input_id` ve `producer_output` ile ifade edilebilir. Bilinen
+hash ve boyut, hem doğrudan hem bağımlı girdide içerik kısıtlarıdır. Eski
+kurucu çağrılarında `producer_output` varsayılan olarak `None` kalır. Seçilen
+içerik ve düğümdeki erişilebilirlik ayrı kayıtlarda izlenir.
+[Girdi bağı ve çıktı manifesti](task_input_output_contract.md)
 
 ## Doğrulama ve hata sözleşmesi
 
@@ -63,7 +65,7 @@ Input ve Output sözleşmelerinin sorumluluğudur.
 - Kimlikler olduğu gibi saklanır ve tam metin eşleşmesiyle karşılaştırılır.
   Görev kendi kimliğine bağımlı olamaz. Aynı görevde tekrarlanan girdi veya
   bağımlılık kimlikleri `ValueError` üretir.
-- Üç model de dondurulmuş ve `slots` kullanan dataclass'lardır. Sıralı girdi
+- Modeller dondurulmuş ve `slots` kullanan dataclass'lardır. Sıralı girdi
   ve bağımlılık koleksiyonları tuple'a, yetenek koleksiyonu frozenset'e
   kopyalanır. Çağıranın sonradan yaptığı koleksiyon değişiklikleri tanımı etkilemez.
 
@@ -73,6 +75,13 @@ A, B'ye bağımlıysa A'nın başlayabilmesi için B'nin geçerli tamamlanma
 koşulunu sağlaması gerekir. `validate_task_dependencies` tam bir tanım snapshot'ını
 doğrular. Başarılı doğrulama `None` döndürür. Bağımsız görevler, boş snapshot
 ve birbirine bağlı olmayan birden çok DAG bileşeni geçerlidir.
+
+`TaskDefinition`, her `producer_output.producer_task_id` değerinin doğrudan
+`dependency_task_ids` listesinde bulunmasını ister. Dolaylı kenar bu koşulu
+karşılamaz. Tam snapshot doğrulaması üretici görevin varlığını ve genel DAG
+koşullarını denetler. Üreticinin kabul edilen paketindeki `output_id` kontrolü
+paket sağlandığında yapılır.
+[Girdi çözümleme sözleşmesi](task_input_output_contract.md#girdi-bağı)
 
 1. Tanımlar `task_id` ile indekslenir. Yanlış eleman tipi `TypeError`,
    tekrarlanan kimlik `TaskDependencyError` ve `duplicate_task_id` nedenini üretir.
@@ -100,7 +109,11 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from edge_middleware.models.resource_requirements import ResourceRequirements
-from edge_middleware.models.task_definition import InputRequirementRef, TaskDefinition
+from edge_middleware.models.task_definition import (
+    InputRequirementRef,
+    ProducerOutputRef,
+    TaskDefinition,
+)
 from edge_middleware.models.task_dependencies import validate_task_dependencies
 from edge_middleware.models.task_policy import (
     TaskSecurityClass,
@@ -127,7 +140,9 @@ aggregate = TaskDefinition(
     priority=60,
     created_at=created,
     deadline_at=created + timedelta(minutes=5),
-    input_refs=[InputRequirementRef("collected-events")],
+    input_refs=[InputRequirementRef(
+        "collected-events", producer_output=ProducerOutputRef("collect-1", "events")
+    )],
     dependency_task_ids=["collect-1"],
 )
 
