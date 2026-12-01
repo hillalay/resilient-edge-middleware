@@ -3,6 +3,8 @@
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
+from edge_middleware.models._observation_validation import validate_identifier
+
 
 @dataclass(frozen=True, slots=True)
 class ResourceRequirements:
@@ -33,6 +35,5 @@ class ResourceRequirements:
         for identifier in identifiers:
             if type(identifier) is not str:
                 raise TypeError("capability identifiers must be strings")
-            if not identifier.strip():
-                raise ValueError("capability identifiers must not be blank")
+            validate_identifier(identifier, "capability identifiers")
         object.__setattr__(self, "required_capabilities", frozenset(identifiers))

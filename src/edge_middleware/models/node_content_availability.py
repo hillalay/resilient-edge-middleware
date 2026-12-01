@@ -72,51 +72,28 @@ class InputReadinessStatus(StrEnum):
     VERIFIED = "verified"
 
 
-@dataclass(frozen=True, slots=True)
-class InputReadiness:
-    """Derived assessment for one input at one target node."""
-
-    node_id: str
-    task_id: str
-    input_id: str
-    chunk_size_bytes: int
-    status: InputReadinessStatus
-    manifest: ContentManifest | None = None
-    observation: NodeContentAvailability | None = None
-    verified_chunk_positions: tuple[int, ...] | None = None
-    missing_chunk_positions: tuple[int, ...] | None = None
-    available_verified_bytes: int | None = None
-    missing_logical_bytes: int | None = None
-
-    @property
-    def data_ready(self) -> bool | None:
-        if self.observation is None:
-            return None
-        return self.status is InputReadinessStatus.VERIFIED
+_MEASUREMENT_FIELDS = (
+    "verified_chunk_positions",
+    "missing_chunk_positions",
+    "available_verified_bytes",
+    "missing_logical_bytes",
+)
 
 
-def assess_input_readiness(
+def _validate_readiness_context(
     node_id: str,
     task_id: str,
     input_id: str,
-    *,
     chunk_size_bytes: int,
-    binding: InputBinding | None = None,
-    manifest: ContentManifest | None = None,
-    observation: NodeContentAvailability | None = None,
-) -> InputReadiness:
-    """Assess a previously resolved binding against selected records for the target."""
+    manifest: ContentManifest | None,
+    observation: NodeContentAvailability | None,
+) -> ContentManifest | None:
     validate_identifier(node_id, "node_id")
     validate_identifier(task_id, "task_id")
     validate_identifier(input_id, "input_id")
     validate_nonnegative_int(chunk_size_bytes, "chunk_size_bytes")
     if chunk_size_bytes == 0:
         raise ValueError("chunk_size_bytes must be positive")
-    if binding is not None:
-        if type(binding) is not InputBinding:
-            raise TypeError("binding must be an InputBinding or None")
-        if binding.binding_key != (task_id, input_id):
-            raise ValueError("binding must match the requested task_id and input_id")
     if manifest is not None and type(manifest) is not ContentManifest:
         raise TypeError("manifest must be a ContentManifest or None")
     if observation is not None:
@@ -127,28 +104,16 @@ def assess_input_readiness(
         if manifest is not None and observation.manifest != manifest:
             raise ValueError("observation must match the exact selected manifest and layout")
 
-    # A report can be checked for scope even while the selected manifest is missing.
     reported_manifest = observation.manifest if observation is not None else manifest
-    if reported_manifest is not None:
-        if reported_manifest.chunk_size_bytes != chunk_size_bytes:
-            raise ValueError("manifest layout must match the configured chunk_size_bytes")
-        if binding is not None and reported_manifest.content_hash != binding.content_hash:
-            raise ValueError("manifest content_hash must match the binding")
+    if reported_manifest is not None and reported_manifest.chunk_size_bytes != chunk_size_bytes:
+        raise ValueError("manifest layout must match the configured chunk_size_bytes")
+    return reported_manifest
 
-    if binding is None:
-        return InputReadiness(
-            node_id, task_id, input_id, chunk_size_bytes, InputReadinessStatus.UNRESOLVED_INPUT,
-        )
-    if manifest is None:
-        return InputReadiness(
-            node_id, task_id, input_id, chunk_size_bytes, InputReadinessStatus.MANIFEST_UNKNOWN,
-        )
-    if observation is None:
-        return InputReadiness(
-            node_id, task_id, input_id, chunk_size_bytes, InputReadinessStatus.OBSERVATION_UNKNOWN,
-            manifest=manifest,
-        )
 
+def _measure_content(
+    observation: NodeContentAvailability,
+) -> tuple[InputReadinessStatus, tuple[int, ...], tuple[int, ...], int, int]:
+    manifest = observation.manifest
     verified = set(observation.verified_chunk_hashes)
     present_positions = []
     missing_positions = []
@@ -168,13 +133,114 @@ def assess_input_readiness(
         status = InputReadinessStatus.NO_VERIFIED_CHUNKS
     else:
         status = InputReadinessStatus.PARTIAL
+    return (
+        status,
+        tuple(present_positions),
+        tuple(missing_positions),
+        manifest.size_bytes - missing_bytes,
+        missing_bytes,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class InputReadiness:
+    """Derived assessment for one input at one target node."""
+
+    node_id: str
+    task_id: str
+    input_id: str
+    chunk_size_bytes: int
+    status: InputReadinessStatus
+    manifest: ContentManifest | None = None
+    observation: NodeContentAvailability | None = None
+    verified_chunk_positions: tuple[int, ...] | None = None
+    missing_chunk_positions: tuple[int, ...] | None = None
+    available_verified_bytes: int | None = None
+    missing_logical_bytes: int | None = None
+
+    def __post_init__(self) -> None:
+        _validate_readiness_context(
+            self.node_id, self.task_id, self.input_id, self.chunk_size_bytes,
+            self.manifest, self.observation,
+        )
+        if type(self.status) is not InputReadinessStatus:
+            raise TypeError("status must be an InputReadinessStatus member")
+        if self.observation is None:
+            statuses = (
+                (InputReadinessStatus.UNRESOLVED_INPUT, InputReadinessStatus.MANIFEST_UNKNOWN)
+                if self.manifest is None else (InputReadinessStatus.OBSERVATION_UNKNOWN,)
+            )
+            if self.status not in statuses:
+                raise ValueError("status must match the missing manifest or observation")
+            if any(getattr(self, field) is not None for field in _MEASUREMENT_FIELDS):
+                raise ValueError("chunk positions and byte totals must be None without an observation")
+            return
+
+        if self.manifest is None:
+            raise ValueError("a selected manifest is required with an observation")
+        expected_status, *measurements = _measure_content(self.observation)
+        if self.status is not expected_status:
+            raise ValueError("status must match the source observation and content verification")
+        for field, expected in zip(_MEASUREMENT_FIELDS, measurements, strict=True):
+            value = getattr(self, field)
+            if type(value) is not type(expected):
+                raise TypeError(f"{field} must be a {type(expected).__name__} for a known observation")
+            if type(value) is tuple and any(type(position) is not int for position in value):
+                raise TypeError(f"{field} must contain integer chunk positions")
+            if value != expected:
+                raise ValueError(f"{field} must match the values derived from the source observation")
+
+    @property
+    def data_ready(self) -> bool | None:
+        if self.observation is None:
+            return None
+        return self.status is InputReadinessStatus.VERIFIED
+
+
+def assess_input_readiness(
+    node_id: str,
+    task_id: str,
+    input_id: str,
+    *,
+    chunk_size_bytes: int,
+    binding: InputBinding | None = None,
+    manifest: ContentManifest | None = None,
+    observation: NodeContentAvailability | None = None,
+) -> InputReadiness:
+    """Assess a previously resolved binding against selected records for the target."""
+    reported_manifest = _validate_readiness_context(
+        node_id, task_id, input_id, chunk_size_bytes, manifest, observation,
+    )
+    if binding is not None:
+        if type(binding) is not InputBinding:
+            raise TypeError("binding must be an InputBinding or None")
+        if binding.binding_key != (task_id, input_id):
+            raise ValueError("binding must match the requested task_id and input_id")
+        if reported_manifest is not None and reported_manifest.content_hash != binding.content_hash:
+            raise ValueError("manifest content_hash must match the binding")
+
+    if binding is None:
+        return InputReadiness(
+            node_id, task_id, input_id, chunk_size_bytes, InputReadinessStatus.UNRESOLVED_INPUT,
+        )
+    if manifest is None:
+        return InputReadiness(
+            node_id, task_id, input_id, chunk_size_bytes, InputReadinessStatus.MANIFEST_UNKNOWN,
+        )
+    if observation is None:
+        return InputReadiness(
+            node_id, task_id, input_id, chunk_size_bytes, InputReadinessStatus.OBSERVATION_UNKNOWN,
+            manifest=manifest,
+        )
+
+    status, present, missing, available_bytes, missing_bytes = _measure_content(observation)
     return InputReadiness(
         node_id, task_id, input_id, chunk_size_bytes, status,
         manifest=manifest,
         observation=observation,
-        verified_chunk_positions=tuple(present_positions),
-        missing_chunk_positions=tuple(missing_positions),
-        available_verified_bytes=manifest.size_bytes - missing_bytes,
+        verified_chunk_positions=present,
+        missing_chunk_positions=missing,
+        available_verified_bytes=available_bytes,
         missing_logical_bytes=missing_bytes,
     )
 
@@ -191,7 +257,7 @@ def estimate_transfer_bytes(node_id: str, inputs: Iterable[InputReadiness]) -> i
     all_known = True
     for assessment in inputs:
         if type(assessment) is not InputReadiness:
-            raise TypeError("inputs must contain assessments from assess_input_readiness")
+            raise TypeError("inputs must contain InputReadiness assessments")
         if assessment.node_id != node_id:
             raise ValueError("all inputs must use the same target node_id")
         input_key = assessment.task_id, assessment.input_id
@@ -224,7 +290,7 @@ def derive_input_availability_observation(
 ) -> InputAvailabilityObservation | None:
     """Project known bytes into the legacy task-input stream with its own revision."""
     if type(assessment) is not InputReadiness:
-        raise TypeError("assessment must come from assess_input_readiness")
+        raise TypeError("assessment must be an InputReadiness")
     validate_nonnegative_int(source_revision, "source_revision")
     observation = assessment.observation
     if observation is None or assessment.available_verified_bytes is None:

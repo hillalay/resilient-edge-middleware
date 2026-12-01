@@ -1,0 +1,37 @@
+{
+  "routine_output": {
+    "output_manifest_id": "manifest-a1",
+    "task_id": "collect-1",
+    "execution_id": "attempt-a1",
+    "worker_node_id": "worker-a",
+    "ownership_ref": {
+      "kind": "routine_claim",
+      "task_id": "collect-1",
+      "owner_node_id": "worker-a",
+      "claim_id": "claim-a1"
+    },
+    "outputs": [
+      {
+        "output_id": "events",
+        "content_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    ]
+  },
+  "critical_output": {
+    "output_manifest_id": "manifest-b1",
+    "task_id": "aggregate-1",
+    "execution_id": "attempt-b1",
+    "worker_node_id": "worker-b",
+    "ownership_ref": {
+      "kind": "critical_authorization",
+      "task_id": "aggregate-1",
+      "authorization_id": "auth-b1"
+    },
+    "outputs": [
+      {
+        "output_id": "summary",
+        "content_hash": "3608bca1e44ea6c4d268eb6db02260269892c0b42b86bbf1e77a6fa16c3c9282"
+      }
+    ]
+  }
+}

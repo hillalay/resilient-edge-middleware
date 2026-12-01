@@ -1,0 +1,210 @@
+{
+  "dependent_input": {
+    "input_id": "collected-events",
+    "content_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "size_bytes": 3,
+    "producer_output": {
+      "producer_task_id": "collect-1",
+      "output_id": "events"
+    }
+  },
+  "direct_binding": {
+    "task_id": "collect-1",
+    "input_id": "seed",
+    "content_hash": "3608bca1e44ea6c4d268eb6db02260269892c0b42b86bbf1e77a6fa16c3c9282"
+  },
+  "dependent_binding": {
+    "task_id": "aggregate-1",
+    "input_id": "collected-events",
+    "content_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "producer_output_manifest_id": "manifest-a1"
+  },
+  "partial_availability": {
+    "node_id": "worker-b",
+    "manifest": {
+      "content_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "size_bytes": 3,
+      "chunk_size_bytes": 2,
+      "chunks": [
+        {
+          "chunk_hash": "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603",
+          "size_bytes": 2
+        },
+        {
+          "chunk_hash": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+          "size_bytes": 1
+        }
+      ]
+    },
+    "verified_chunk_hashes": [
+      "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603"
+    ],
+    "content_verified": false,
+    "observed_at": "2026-11-26T09:03:00Z",
+    "source_incarnation_id": "worker-b-boot1",
+    "source_revision": 1
+  },
+  "full_availability": {
+    "node_id": "worker-b",
+    "manifest": {
+      "content_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "size_bytes": 3,
+      "chunk_size_bytes": 2,
+      "chunks": [
+        {
+          "chunk_hash": "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603",
+          "size_bytes": 2
+        },
+        {
+          "chunk_hash": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+          "size_bytes": 1
+        }
+      ]
+    },
+    "verified_chunk_hashes": [
+      "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+      "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603"
+    ],
+    "content_verified": true,
+    "observed_at": "2026-11-26T09:04:00Z",
+    "source_incarnation_id": "worker-b-boot1",
+    "source_revision": 2
+  },
+  "partial_readiness": {
+    "node_id": "worker-b",
+    "task_id": "aggregate-1",
+    "input_id": "collected-events",
+    "chunk_size_bytes": 2,
+    "status": "partial",
+    "manifest": {
+      "content_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "size_bytes": 3,
+      "chunk_size_bytes": 2,
+      "chunks": [
+        {
+          "chunk_hash": "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603",
+          "size_bytes": 2
+        },
+        {
+          "chunk_hash": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+          "size_bytes": 1
+        }
+      ]
+    },
+    "observation": {
+      "node_id": "worker-b",
+      "manifest": {
+        "content_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "size_bytes": 3,
+        "chunk_size_bytes": 2,
+        "chunks": [
+          {
+            "chunk_hash": "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603",
+            "size_bytes": 2
+          },
+          {
+            "chunk_hash": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+            "size_bytes": 1
+          }
+        ]
+      },
+      "verified_chunk_hashes": [
+        "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603"
+      ],
+      "content_verified": false,
+      "observed_at": "2026-11-26T09:03:00Z",
+      "source_incarnation_id": "worker-b-boot1",
+      "source_revision": 1
+    },
+    "verified_chunk_positions": [
+      0
+    ],
+    "missing_chunk_positions": [
+      1
+    ],
+    "available_verified_bytes": 2,
+    "missing_logical_bytes": 1
+  },
+  "unknown_readiness": {
+    "node_id": "worker-c",
+    "task_id": "aggregate-1",
+    "input_id": "collected-events",
+    "chunk_size_bytes": 2,
+    "status": "observation_unknown",
+    "manifest": {
+      "content_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "size_bytes": 3,
+      "chunk_size_bytes": 2,
+      "chunks": [
+        {
+          "chunk_hash": "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603",
+          "size_bytes": 2
+        },
+        {
+          "chunk_hash": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+          "size_bytes": 1
+        }
+      ]
+    },
+    "observation": null,
+    "verified_chunk_positions": null,
+    "missing_chunk_positions": null,
+    "available_verified_bytes": null,
+    "missing_logical_bytes": null
+  },
+  "full_readiness": {
+    "node_id": "worker-b",
+    "task_id": "aggregate-1",
+    "input_id": "collected-events",
+    "chunk_size_bytes": 2,
+    "status": "verified",
+    "manifest": {
+      "content_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "size_bytes": 3,
+      "chunk_size_bytes": 2,
+      "chunks": [
+        {
+          "chunk_hash": "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603",
+          "size_bytes": 2
+        },
+        {
+          "chunk_hash": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+          "size_bytes": 1
+        }
+      ]
+    },
+    "observation": {
+      "node_id": "worker-b",
+      "manifest": {
+        "content_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "size_bytes": 3,
+        "chunk_size_bytes": 2,
+        "chunks": [
+          {
+            "chunk_hash": "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603",
+            "size_bytes": 2
+          },
+          {
+            "chunk_hash": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+            "size_bytes": 1
+          }
+        ]
+      },
+      "verified_chunk_hashes": [
+        "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+        "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603"
+      ],
+      "content_verified": true,
+      "observed_at": "2026-11-26T09:04:00Z",
+      "source_incarnation_id": "worker-b-boot1",
+      "source_revision": 2
+    },
+    "verified_chunk_positions": [
+      0,
+      1
+    ],
+    "missing_chunk_positions": [],
+    "available_verified_bytes": 3,
+    "missing_logical_bytes": 0
+  }
+}

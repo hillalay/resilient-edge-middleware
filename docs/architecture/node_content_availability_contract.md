@@ -24,6 +24,10 @@ Gözlem tam manifestle eşleşir. Aynı anahtarla çelişen sıralı chunk liste
 geldiğinde bir liste için bildirilmiş tam doğrulama öbürüne aktarılmaz. Python
 modeli immutable manifesti referansla tutar. Taşıma katmanı ileride tam kaydı
 veya aynı kayıtla güvenilir biçimde eşleşen bir referansı kullanabilir.
+v1 JSON her düğüm raporunda tam manifesti taşır. 64 KiB parçalı 1 GiB içerik
+için doğrulanmış hash listesi boş bir rapor yaklaşık 1,66 MB JSON üretir.
+İP3, kısa temas deneylerinde manifest tekrarının maliyetini ölçmekten ve
+tam manifest eşleşmesini koruyan taşıma yaklaşımını belirlemekten sorumludur.
 
 Hash'ler Phase 3–6 ortak normalizasyonundan geçer. Normalizasyon sonrasında
 tekrar eden hash'ler ve manifestte bulunmayan hash'ler reddedilir. Tek bir hash,
@@ -45,6 +49,13 @@ protokolün `chunk_size_bytes` değerini alır. Bağın görev ve girdi kimliği
 seçilen manifestin içerik ve düzen kimliğini, gözlemin hedef düğüm ve tam
 manifest eşleşmesini doğrular. Sağlanan kayıtlar çelişiyorsa hata verir.
 Gözlem kendi manifestini taşısa da seçilen manifestin yerini tutmaz.
+
+`InputReadiness` doğrudan oluşturulurken, `dataclasses.replace` ile yeniden
+oluşturulurken ve JSON alanları Python modeline dönüştürülürken aynı
+doğrulamadan geçer. Kurucu kaynak gözlemin düğümünü, tam manifestini ve
+parçalama düzenini denetler. Bilinen durumda hazırlık durumunu, konumları ve
+mantıksal bayt toplamlarını gözlemden yeniden hesaplayıp verilen değerlerle
+karşılaştırır. Bilinmeyen durumda bu ölçümler `None` kalır.
 
 | `status` | Anlamı | `data_ready` | Konumlar ve bayt sayıları |
 | --- | --- | --- | --- |
@@ -111,11 +122,9 @@ alanları korunur. Özet, tam doğrulama sonucunu taşımaz.
 
 ## Nihai JSON Schema ve veri sözlüğü
 
-Nihai şema manifest ilişkisinin nasıl taşınacağını ve süreç örneği kimliğinin
-hangi zarf veya kayıtta bulunacağını tanımlamalıdır. Veri sözlüğü `null`, boş
-dizi ve sıfırın anlamlarını, yedi durum değerini, SHA-256 biçimini, sıfır
-tabanlı konumları, bayt birimlerini, UTC zamanı ve iki revizyon kapsamını
-belgelemelidir. Hash normalizasyonu sonrası benzersizlik, tam manifest ve bağ
-eşleşmesi ile tam doğrulama iddiasının parça kapsamı uygulama düzeyinde de
-denetlenmelidir. `InputReadiness` bir hesap sonucudur. Aktarılan bağımsız bir
-doğrulama beyanı olarak kullanılmaz.
+Phase 7 v1 şeması tam manifest ve süreç örneğini `NodeContentAvailability`
+içinde taşır. Veri sözlüğü yedi durum değerini, konum ve bayt birimlerini,
+`null`, boş dizi ve sıfır ayrımını ve iki revizyon kapsamını tanımlar. Tam
+manifest ve bağ eşleşmesi ile tam doğrulama iddiasının parça kapsamı uygulama
+düzeyinde denetlenir. `InputReadiness` yerel hesap sonucudur.
+[JSON Schema sözleşmesi](json_schema_contract.md) · [Veri sözlüğü](data_dictionary.md)

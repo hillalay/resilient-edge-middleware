@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.resilient-edge-middleware.invalid/g-1.2/v1/authority.schema.json",
+  "title": "G-1.2 v1 authority events and records",
+  "oneOf": [
+    { "$ref": "#/$defs/AuthorityEvent" },
+    { "$ref": "#/$defs/CancellationRequest" }
+  ],
+  "$defs": {
+    "AuthorityEventType": {
+      "type": "string",
+      "enum": [
+        "ownership_granted",
+        "ownership_transferred",
+        "lease_renewed",
+        "ownership_released",
+        "ownership_revoked",
+        "result_accepted",
+        "cancellation_confirmed"
+      ]
+    },
+    "CriticalOwnershipScope": { "type": "string", "enum": ["grant_ownership","transfer_ownership"] },
+    "RoutineClaimRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "routine_claim" },
+        "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "owner_node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "claim_id": { "$ref": "common.schema.json#/$defs/Identifier" }
+      },
+      "required": ["kind", "task_id", "owner_node_id", "claim_id"]
+    },
+    "CriticalAuthorizationRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "critical_authorization" },
+        "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "authorization_id": { "$ref": "common.schema.json#/$defs/Identifier" }
+      },
+      "required": ["kind", "task_id", "authorization_id"]
+    },
+    "OwnershipReference": {
+      "oneOf": [
+        { "$ref": "#/$defs/RoutineClaimRef" },
+        { "$ref": "#/$defs/CriticalAuthorizationRef" }
+      ]
+    },
+    "QuorumDecisionRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "decision_id": {"$ref":"common.schema.json#/$defs/Identifier"} },
+      "required": ["decision_id"]
+    },
+    "RoutineOwnershipClaim": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "claim_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "owner_node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "execution_id": {
+          "anyOf": [{"$ref":"common.schema.json#/$defs/Identifier"}, {"type":"null"}],
+          "default": null
+        },
+        "predecessor_claim": {
+          "anyOf": [{"$ref":"#/$defs/RoutineClaimRef"}, {"type":"null"}],
+          "default": null
+        }
+      },
+      "required": ["claim_id", "task_id", "owner_node_id"]
+    },
+    "CriticalOwnershipEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "authorization_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "owner_node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "membership_configuration_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "fencing_token": { "$ref": "common.schema.json#/$defs/PositiveInteger" },
+        "scope": { "$ref": "#/$defs/CriticalOwnershipScope" },
+        "quorum_decision_ref": { "$ref": "#/$defs/QuorumDecisionRef" },
+        "predecessor_authorization": {
+          "anyOf": [{"$ref":"#/$defs/CriticalAuthorizationRef"}, {"type":"null"}],
+          "default": null
+        }
+      },
+      "required": [
+        "authorization_id",
+        "task_id",
+        "owner_node_id",
+        "membership_configuration_id",
+        "fencing_token",
+        "scope",
+        "quorum_decision_ref"
+      ],
+      "if": { "properties": {"scope":{"const":"transfer_ownership"}} },
+      "then": {
+        "properties": { "predecessor_authorization": {"$ref":"#/$defs/CriticalAuthorizationRef"} },
+        "required": ["predecessor_authorization"]
+      },
+      "else": { "properties": {"predecessor_authorization":{"type":"null"}} }
+    },
+    "Lease": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lease_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "ownership_ref": { "$ref": "#/$defs/OwnershipReference" },
+        "issuer_node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "issued_at": { "$ref": "common.schema.json#/$defs/UtcDateTime" },
+        "duration_ms": { "$ref": "common.schema.json#/$defs/PositiveInteger" },
+        "predecessor_lease_id": {
+          "anyOf": [{"$ref":"common.schema.json#/$defs/Identifier"}, {"type":"null"}],
+          "default": null
+        }
+      },
+      "required": ["lease_id", "ownership_ref", "issuer_node_id", "issued_at", "duration_ms"]
+    },
+    "ResultAcceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "execution_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "output_manifest_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "ownership_ref": { "$ref": "#/$defs/OwnershipReference" }
+      },
+      "required": ["execution_id", "output_manifest_id", "ownership_ref"]
+    },
+    "CancellationRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "requester_node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "requested_at": { "$ref": "common.schema.json#/$defs/UtcDateTime" }
+      },
+      "required": ["request_id", "task_id", "requester_node_id", "requested_at"]
+    },
+    "CancellationConfirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "ownership_ref": {
+          "anyOf": [{"$ref":"#/$defs/OwnershipReference"}, {"type":"null"}],
+          "default": null
+        }
+      },
+      "required": ["request_id"]
+    },
+    "AuthorityEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "security_class": { "$ref": "common.schema.json#/$defs/TaskSecurityClass" },
+        "event_type": { "$ref": "#/$defs/AuthorityEventType" },
+        "issuer_node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "issued_at": { "$ref": "common.schema.json#/$defs/UtcDateTime" },
+        "payload": { "type": "object" }
+      },
+      "required": [
+        "event_id",
+        "task_id",
+        "security_class",
+        "event_type",
+        "issuer_node_id",
+        "issued_at",
+        "payload"
+      ],
+      "allOf": [
+        {
+          "if": { "properties": {"event_type":{"const":"ownership_granted"}} },
+          "then": {
+            "if": { "properties": {"security_class":{"const":"routine"}} },
+            "then": {
+              "properties": {
+                "payload": {
+                  "$ref": "#/$defs/RoutineOwnershipClaim",
+                  "properties": { "predecessor_claim": {"type":"null"} }
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "payload": {
+                  "$ref": "#/$defs/CriticalOwnershipEvidence",
+                  "properties": { "scope": {"const":"grant_ownership"} }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": {"event_type":{"const":"ownership_transferred"}} },
+          "then": {
+            "if": { "properties": {"security_class":{"const":"routine"}} },
+            "then": {
+              "properties": {
+                "payload": {
+                  "$ref": "#/$defs/RoutineOwnershipClaim",
+                  "properties": { "predecessor_claim": {"$ref":"#/$defs/RoutineClaimRef"} },
+                  "required": ["predecessor_claim"]
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "payload": {
+                  "$ref": "#/$defs/CriticalOwnershipEvidence",
+                  "properties": { "scope": {"const":"transfer_ownership"} }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": {"event_type":{"const":"lease_renewed"}} },
+          "then": {
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/Lease",
+                "properties": {
+                  "predecessor_lease_id": { "$ref": "common.schema.json#/$defs/Identifier" }
+                },
+                "required": ["predecessor_lease_id"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_type": {"enum":["ownership_released","ownership_revoked"]} }
+          },
+          "then": { "properties": {"payload":{"$ref":"#/$defs/OwnershipReference"}} }
+        },
+        {
+          "if": { "properties": {"event_type":{"const":"result_accepted"}} },
+          "then": { "properties": {"payload":{"$ref":"#/$defs/ResultAcceptance"}} }
+        },
+        {
+          "if": { "properties": {"event_type":{"const":"cancellation_confirmed"}} },
+          "then": { "properties": {"payload":{"$ref":"#/$defs/CancellationConfirmation"}} }
+        },
+        {
+          "if": { "properties": {"security_class":{"const":"routine"}} },
+          "then": {
+            "properties": {
+              "payload": {
+                "properties": {
+                  "kind": { "const": "routine_claim" },
+                  "ownership_ref": { "properties": {"kind":{"const":"routine_claim"}} }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "payload": {
+                "properties": {
+                  "kind": { "const": "critical_authorization" },
+                  "ownership_ref": { "properties": {"kind":{"const":"critical_authorization"}} }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

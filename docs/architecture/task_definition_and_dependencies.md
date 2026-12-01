@@ -174,10 +174,8 @@ validate_task_dependencies([                       # cycle
   aittir. Tanım güncellemeleri ve farklı düğümlerde aynı kimliğe sahip
   tanımların uzlaştırılması sonraki sürüm ve bütünlük politikalarının
   sorumluluğudur.
-- Resmî H1 ve H2 hipotez metinleri repo içinde bulunmadığından, deneyler için
-  şu eşleştirme varsayılmıştır. H1'de kaynak duyarlı atama karşılaştırmalarına
-  sabit CPU, RAM, yetenek ve referans süre gereksinimleri sağlanır. H2'de girdi
-  ve bağımlılık duyarlı karşılaştırmalara tekrar kullanılabilir DAG yapıları,
-  girdi kimlikleri, isteğe bağlı hash ve boyut ile deadline verisi sağlanır.
-  Gerçek kaynak, bağlantı, girdi mevcudiyeti ve yürütme ölçümleri deney
-  katmanında toplanır.
+- TÜBİTAK önerisinin §2.4 ve §2.7 bölümlerindeki deneyler için H1'e CPU,
+  RAM, yetenek ve referans süre gereksinimleri, H2'ye DAG, girdi kimliği,
+  isteğe bağlı hash ve boyut ile deadline verisi sağlanır. Gerçek kaynak,
+  bağlantı, girdi mevcudiyeti ve yürütme ölçümleri deney katmanında toplanır.
+  [Phase 7 veri sözlüğü](data_dictionary.md)

@@ -5,19 +5,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from edge_middleware.models._hash_validation import normalize_sha256
+from edge_middleware.models._observation_validation import validate_identifier
 from edge_middleware.models.resource_requirements import ResourceRequirements
 from edge_middleware.models.task_policy import TaskSecurityClass, TaskTransferability
 
 
 MIN_PRIORITY = 0
 MAX_PRIORITY = 100
-
-
-def _validate_identifier(value: str, name: str) -> None:
-    if type(value) is not str:
-        raise TypeError(f"{name} must be a string")
-    if not value.strip():
-        raise ValueError(f"{name} must not be blank")
 
 
 def _as_utc(value: datetime, name: str) -> datetime:
@@ -39,8 +33,8 @@ class ProducerOutputRef:
     output_id: str
 
     def __post_init__(self) -> None:
-        _validate_identifier(self.producer_task_id, "producer_task_id")
-        _validate_identifier(self.output_id, "output_id")
+        validate_identifier(self.producer_task_id, "producer_task_id")
+        validate_identifier(self.output_id, "output_id")
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,7 +47,7 @@ class InputRequirementRef:
     producer_output: ProducerOutputRef | None = None
 
     def __post_init__(self) -> None:
-        _validate_identifier(self.input_id, "input_id")
+        validate_identifier(self.input_id, "input_id")
         object.__setattr__(
             self, "content_hash", normalize_sha256(self.content_hash, "content_hash", allow_none=True)
         )
@@ -82,8 +76,8 @@ class TaskDefinition:
     deadline_at: datetime | None = None
 
     def __post_init__(self) -> None:
-        _validate_identifier(self.task_id, "task_id")
-        _validate_identifier(self.task_type, "task_type")
+        validate_identifier(self.task_id, "task_id")
+        validate_identifier(self.task_type, "task_type")
         if type(self.security_class) is not TaskSecurityClass:
             raise TypeError("security_class must be a TaskSecurityClass member")
         if type(self.transferability) is not TaskTransferability:
@@ -123,7 +117,7 @@ class TaskDefinition:
             raise TypeError("dependency_task_ids must be a sequence of identifiers")
         dependency_ids = tuple(self.dependency_task_ids)
         for dependency_id in dependency_ids:
-            _validate_identifier(dependency_id, "dependency task ID")
+            validate_identifier(dependency_id, "dependency task ID")
         if self.task_id in dependency_ids:
             raise ValueError("a task cannot depend on itself")
         dependency_id_set = set(dependency_ids)

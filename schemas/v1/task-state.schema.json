@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.resilient-edge-middleware.invalid/g-1.2/v1/task-state.schema.json",
+  "title": "G-1.2 v1 task definitions and observations",
+  "oneOf": [
+    { "$ref": "#/$defs/TaskDefinition" },
+    { "$ref": "#/$defs/TaskStateObservation" },
+    { "$ref": "#/$defs/ExecutionState" },
+    { "$ref": "#/$defs/InputAvailabilityObservation" }
+  ],
+  "$defs": {
+    "TaskStatus": {
+      "type": "string",
+      "enum": ["created", "assigned", "running", "completed", "cancelled"]
+    },
+    "TransitionIntent": {
+      "type": "string",
+      "enum": ["normal", "cancel", "reassign"],
+      "description": "Local lifecycle operation intent."
+    },
+    "ExecutionStatus": {
+      "type": "string",
+      "enum": ["pending", "running", "succeeded", "failed", "cancelled"]
+    },
+    "TaskTransferability": { "type": "string", "enum": ["restart","checkpoint","non_transferable"] },
+    "ResourceRequirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_cpu_millicores": { "$ref": "common.schema.json#/$defs/PositiveInteger" },
+        "min_ram_bytes": { "$ref": "common.schema.json#/$defs/PositiveInteger" },
+        "estimated_compute_ms": { "$ref": "common.schema.json#/$defs/PositiveInteger" },
+        "required_capabilities": {
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/Identifier" },
+          "uniqueItems": true,
+          "default": []
+        }
+      },
+      "required": ["min_cpu_millicores", "min_ram_bytes", "estimated_compute_ms"]
+    },
+    "TaskPolicyRequirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "duplicate_execution_tolerated": { "type": "boolean" },
+        "result_deduplication_required": { "type": "boolean" },
+        "quorum_required_for_new_ownership": { "type": "boolean" },
+        "result_fencing_required": { "type": "boolean" },
+        "resource_fencing_required": { "type": "boolean" },
+        "inter_node_transfer_supported": { "type": "boolean" },
+        "checkpoint_required_for_transfer": { "type": "boolean" },
+        "safe_restart_required_for_transfer": { "type": "boolean" }
+      },
+      "required": [
+        "duplicate_execution_tolerated",
+        "result_deduplication_required",
+        "quorum_required_for_new_ownership",
+        "result_fencing_required",
+        "resource_fencing_required",
+        "inter_node_transfer_supported",
+        "checkpoint_required_for_transfer",
+        "safe_restart_required_for_transfer"
+      ],
+      "description": "Local, derived policy. Recompute from the task definition."
+    },
+    "TaskDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "task_type": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "security_class": { "$ref": "common.schema.json#/$defs/TaskSecurityClass" },
+        "transferability": { "$ref": "#/$defs/TaskTransferability" },
+        "resource_requirements": { "$ref": "#/$defs/ResourceRequirements" },
+        "priority": { "$ref": "common.schema.json#/$defs/NonnegativeInteger", "maximum": 100 },
+        "created_at": { "$ref": "common.schema.json#/$defs/UtcDateTime" },
+        "input_refs": {
+          "type": "array",
+          "items": { "$ref": "task-input.schema.json#/$defs/InputRequirementRef" },
+          "default": []
+        },
+        "dependency_task_ids": {
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/Identifier" },
+          "uniqueItems": true,
+          "default": []
+        },
+        "deadline_at": {
+          "anyOf": [{"$ref":"common.schema.json#/$defs/UtcDateTime"}, {"type":"null"}],
+          "default": null
+        }
+      },
+      "required": [
+        "task_id",
+        "task_type",
+        "security_class",
+        "transferability",
+        "resource_requirements",
+        "priority",
+        "created_at"
+      ]
+    },
+    "TaskStateObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "observer_node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "observed_status": { "$ref": "#/$defs/TaskStatus" },
+        "source_revision": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+        "observed_at": { "$ref": "common.schema.json#/$defs/UtcDateTime" },
+        "known_execution_ids": {
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/Identifier" },
+          "uniqueItems": true,
+          "default": []
+        }
+      },
+      "required": [
+        "task_id",
+        "observer_node_id",
+        "observed_status",
+        "source_revision",
+        "observed_at"
+      ]
+    },
+    "ExecutionState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "execution_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "worker_node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "status": { "$ref": "#/$defs/ExecutionStatus" },
+        "source_revision": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+        "observed_at": { "$ref": "common.schema.json#/$defs/UtcDateTime" },
+        "progress_bps": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/NonnegativeInteger",
+              "maximum": 10000
+            },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "started_at": {
+          "anyOf": [{"$ref":"common.schema.json#/$defs/UtcDateTime"}, {"type":"null"}],
+          "default": null
+        },
+        "finished_at": {
+          "anyOf": [{"$ref":"common.schema.json#/$defs/UtcDateTime"}, {"type":"null"}],
+          "default": null
+        },
+        "failure_code": {
+          "anyOf": [{"$ref":"common.schema.json#/$defs/Identifier"}, {"type":"null"}],
+          "default": null
+        }
+      },
+      "required": [
+        "task_id",
+        "execution_id",
+        "worker_node_id",
+        "status",
+        "source_revision",
+        "observed_at"
+      ]
+    },
+    "InputAvailabilityObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "input_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "available_verified_bytes": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+        "source_revision": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+        "observed_at": { "$ref": "common.schema.json#/$defs/UtcDateTime" },
+        "expected_content_hash": {
+          "anyOf": [{"$ref":"common.schema.json#/$defs/Sha256"}, {"type":"null"}],
+          "default": null
+        },
+        "expected_size_bytes": {
+          "anyOf": [
+            { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+            { "type": "null" }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "node_id",
+        "task_id",
+        "input_id",
+        "available_verified_bytes",
+        "source_revision",
+        "observed_at"
+      ]
+    }
+  }
+}

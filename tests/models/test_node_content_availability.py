@@ -7,6 +7,7 @@ import pytest
 from edge_middleware.models.content_manifest import ChunkDescriptor, ContentManifest
 from edge_middleware.models.input_availability import InputAvailabilityObservation
 from edge_middleware.models.node_content_availability import (
+    InputReadiness,
     InputReadinessStatus,
     NodeContentAvailability,
     assess_input_readiness,
@@ -80,6 +81,67 @@ def test_accessibility_counts_each_logical_chunk_position(
     assert result.data_ready is full_verified
 
 
+def test_direct_readiness_construction_requires_the_source_node(manifest, observation):
+    record = dict(
+        task_id=TASK_ID,
+        input_id=INPUT_ID,
+        chunk_size_bytes=CHUNK_SIZE,
+        status=InputReadinessStatus.PARTIAL,
+        manifest=manifest,
+        observation=observation,
+        verified_chunk_positions=(0, 1),
+        missing_chunk_positions=(2,),
+        available_verified_bytes=4,
+        missing_logical_bytes=1,
+    )
+    result = InputReadiness(node_id=TARGET, **record)
+    assert result == assess(manifest, observation)
+    assert estimate_transfer_bytes(TARGET, [result]) == 1
+    assert derive_input_availability_observation(result, source_revision=0).node_id == TARGET
+    with pytest.raises(ValueError, match="node_id"):
+        InputReadiness(node_id="other-node", **record)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "error"),
+    [
+        ("node_id", "other-node", ValueError),
+        ("manifest", None, ValueError),
+        ("chunk_size_bytes", 3, ValueError),
+        ("missing_chunk_positions", (3,), ValueError),
+        ("missing_chunk_positions", (-1,), ValueError),
+        ("missing_chunk_positions", (1, 2), ValueError),
+        ("verified_chunk_positions", (0,), ValueError),
+        ("verified_chunk_positions", (0, 0, 1), ValueError),
+        ("verified_chunk_positions", (0, True), TypeError),
+        ("verified_chunk_positions", [0, 1], TypeError),
+        ("available_verified_bytes", 3, ValueError),
+        ("available_verified_bytes", 4.0, TypeError),
+        ("missing_logical_bytes", 0, ValueError),
+        ("missing_logical_bytes", True, TypeError),
+        ("status", InputReadinessStatus.VERIFIED, ValueError),
+        ("status", InputReadinessStatus.AWAITING_CONTENT_VERIFICATION, ValueError),
+        ("status", InputReadinessStatus.PARTIAL.value, TypeError),
+    ],
+)
+def test_replacing_readiness_cannot_override_calculated_values(manifest, observation, field, value, error):
+    with pytest.raises(error, match=field):
+        replace(assess(manifest, observation), **{field: value})
+
+
+def test_readiness_requires_observation_to_match_content_and_layout(manifest, observation):
+    result = assess(manifest, observation)
+    for alternate in (make_manifest(b"ababy"), make_manifest(b"ababc", chunk_size_bytes=3)):
+        with pytest.raises(ValueError, match="exact selected manifest"):
+            replace(result, manifest=alternate)
+
+    other = make_manifest(b"abcdef")
+    report = make_observation(other)
+    same_key_with_reordered_chunks = replace(other, chunks=tuple(reversed(other.chunks)))
+    with pytest.raises(ValueError, match="exact selected manifest"):
+        replace(assess(other, report), manifest=same_key_with_reordered_chunks)
+
+
 def test_unknown_states_do_not_infer_empty_inventory_or_create_legacy_observations(
     manifest, observation,
 ):
@@ -101,6 +163,12 @@ def test_unknown_states_do_not_infer_empty_inventory_or_create_legacy_observatio
         assert result.data_ready is None
         assert estimate_transfer_bytes(TARGET, (result,)) is None
         assert derive_input_availability_observation(result, source_revision=0) is None
+        with pytest.raises(ValueError, match="must be None"):
+            replace(result, missing_logical_bytes=0)
+        with pytest.raises(ValueError, match="must be None"):
+            replace(result, missing_chunk_positions=())
+        with pytest.raises(ValueError, match="status"):
+            replace(result, status=InputReadinessStatus.VERIFIED)
 
 
 @pytest.mark.parametrize(

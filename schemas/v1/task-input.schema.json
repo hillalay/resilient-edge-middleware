@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.resilient-edge-middleware.invalid/g-1.2/v1/task-input.schema.json",
+  "title": "G-1.2 v1 task inputs and node reports",
+  "oneOf": [
+    { "$ref": "#/$defs/InputBinding" },
+    { "$ref": "#/$defs/NodeContentAvailability" }
+  ],
+  "$defs": {
+    "ProducerOutputRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "producer_task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "output_id": { "$ref": "common.schema.json#/$defs/Identifier" }
+      },
+      "required": ["producer_task_id", "output_id"]
+    },
+    "InputRequirementRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "content_hash": {
+          "anyOf": [{"$ref":"common.schema.json#/$defs/Sha256"}, {"type":"null"}],
+          "default": null
+        },
+        "size_bytes": {
+          "anyOf": [
+            { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "producer_output": {
+          "anyOf": [{"$ref":"#/$defs/ProducerOutputRef"}, {"type":"null"}],
+          "default": null
+        }
+      },
+      "required": ["input_id"]
+    },
+    "InputBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "input_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "content_hash": { "$ref": "common.schema.json#/$defs/Sha256" },
+        "producer_output_manifest_id": {
+          "anyOf": [{"$ref":"common.schema.json#/$defs/Identifier"}, {"type":"null"}],
+          "default": null
+        }
+      },
+      "required": ["task_id", "input_id", "content_hash"]
+    },
+    "NodeContentAvailability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "manifest": { "$ref": "content.schema.json#/$defs/ContentManifest" },
+        "verified_chunk_hashes": {
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/Sha256" },
+          "uniqueItems": true
+        },
+        "content_verified": { "type": "boolean" },
+        "observed_at": { "$ref": "common.schema.json#/$defs/UtcDateTime" },
+        "source_incarnation_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "source_revision": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" }
+      },
+      "required": [
+        "node_id",
+        "manifest",
+        "verified_chunk_hashes",
+        "content_verified",
+        "observed_at",
+        "source_incarnation_id",
+        "source_revision"
+      ],
+      "if": { "properties": {"manifest":{"properties":{"size_bytes":{"const":0}}}} },
+      "then": { "properties": {"verified_chunk_hashes":{"maxItems":0}} }
+    },
+    "InputReadinessStatus": {
+      "type": "string",
+      "enum": [
+        "unresolved_input",
+        "manifest_unknown",
+        "observation_unknown",
+        "no_verified_chunks",
+        "partial",
+        "awaiting_content_verification",
+        "verified"
+      ]
+    },
+    "InputReadiness": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "input_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "chunk_size_bytes": { "$ref": "common.schema.json#/$defs/PositiveInteger" },
+        "status": { "$ref": "#/$defs/InputReadinessStatus" },
+        "manifest": {
+          "anyOf": [{"$ref":"content.schema.json#/$defs/ContentManifest"}, {"type":"null"}],
+          "default": null
+        },
+        "observation": {
+          "anyOf": [{"$ref":"#/$defs/NodeContentAvailability"}, {"type":"null"}],
+          "default": null
+        },
+        "verified_chunk_positions": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+              "uniqueItems": true
+            },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "missing_chunk_positions": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+              "uniqueItems": true
+            },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "available_verified_bytes": {
+          "anyOf": [
+            { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "missing_logical_bytes": {
+          "anyOf": [
+            { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+            { "type": "null" }
+          ],
+          "default": null
+        }
+      },
+      "required": ["node_id", "task_id", "input_id", "chunk_size_bytes", "status"],
+      "description": "Local derived diagnostic representation. Not a node verification report.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": ["unresolved_input", "manifest_unknown", "observation_unknown"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observation": { "type": "null" },
+              "verified_chunk_positions": { "type": "null" },
+              "missing_chunk_positions": { "type": "null" },
+              "available_verified_bytes": { "type": "null" },
+              "missing_logical_bytes": { "type": "null" }
+            }
+          },
+          "else": {
+            "properties": {
+              "manifest": { "$ref": "content.schema.json#/$defs/ContentManifest" },
+              "observation": { "$ref": "#/$defs/NodeContentAvailability" },
+              "verified_chunk_positions": {
+                "type": "array",
+                "items": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+                "uniqueItems": true
+              },
+              "missing_chunk_positions": {
+                "type": "array",
+                "items": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+                "uniqueItems": true
+              },
+              "available_verified_bytes": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+              "missing_logical_bytes": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" }
+            },
+            "required": [
+              "manifest",
+              "observation",
+              "verified_chunk_positions",
+              "missing_chunk_positions",
+              "available_verified_bytes",
+              "missing_logical_bytes"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": { "status": {"enum":["unresolved_input","manifest_unknown"]} }
+          },
+          "then": { "properties": {"manifest":{"type":"null"}} }
+        },
+        {
+          "if": { "properties": {"status":{"const":"observation_unknown"}} },
+          "then": {
+            "properties": { "manifest": {"$ref":"content.schema.json#/$defs/ContentManifest"} },
+            "required": ["manifest"]
+          }
+        },
+        {
+          "if": { "properties": {"status":{"const":"no_verified_chunks"}} },
+          "then": {
+            "properties": {
+              "verified_chunk_positions": { "maxItems": 0 },
+              "available_verified_bytes": { "const": 0 },
+              "missing_chunk_positions": { "minItems": 1 },
+              "missing_logical_bytes": { "$ref": "common.schema.json#/$defs/PositiveInteger" }
+            }
+          }
+        },
+        {
+          "if": { "properties": {"status":{"const":"partial"}} },
+          "then": {
+            "properties": {
+              "verified_chunk_positions": { "minItems": 1 },
+              "missing_chunk_positions": { "minItems": 1 },
+              "available_verified_bytes": { "$ref": "common.schema.json#/$defs/PositiveInteger" },
+              "missing_logical_bytes": { "$ref": "common.schema.json#/$defs/PositiveInteger" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "status": {"enum":["awaiting_content_verification","verified"]} }
+          },
+          "then": {
+            "properties": {
+              "missing_chunk_positions": { "maxItems": 0 },
+              "missing_logical_bytes": { "const": 0 }
+            }
+          }
+        },
+        {
+          "if": { "properties": {"status":{"const":"verified"}} },
+          "then": {
+            "properties": { "observation": {"properties":{"content_verified":{"const":true}}} }
+          },
+          "else": {
+            "properties": { "observation": {"properties":{"content_verified":{"const":false}}} }
+          }
+        }
+      ]
+    }
+  }
+}
