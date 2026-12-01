@@ -74,10 +74,10 @@ düğümde gelecekte erişilebilirlik ve görev sonucunun kabulü ayrı sorumlul
   manifestle karşılaştırılabilir. Bağımlı girdiler ileride üreticinin yetkili
   olarak kabul edilmiş çıktısı üzerinden içerikle ilişkilendirilebilir.
   [Görev tanımı ve bağımlılıklar](task_definition_and_dependencies.md)
-- Düğüm erişilebilirliği, seçilen manifestin sıralı parçalarına göre türetilir.
-  `InputAvailabilityObservation` aynı içeriğe ilişkin görev ve düğüm bazlı
-  doğrulanmış bayt özetini taşımaya devam edebilir.
-  [Dağıtık durum sözleşmesi](distributed_state_contract.md)
+- Phase 6.3'te düğüm gözlemi seçilen tam manifestle karşılaştırılır. Sıralı
+  parçalar mantıksal bayt hesabını, eşdeğer `(chunk_hash, size_bytes)`
+  çiftleri tekilleştirilmiş aktarım tahminini belirler.
+  [Düğümde içerik erişilebilirliği](node_content_availability_contract.md)
 - Çıktı paketleri içerikleri `content_hash` ile, sonuç kabulü görev kapsamındaki
   çıktıyı `ResultAcceptance.output_manifest_id` ile referanslayabilir.
   [Yetki olayları sözleşmesi](authority_event_contract.md)

@@ -97,9 +97,9 @@ ve temiz çözümleme sonucunu denetler. Yetki katmanının seçtiği olay testt
 çağıran tarafından sağlanır. Eşzamanlı düğümlerde atomik bağ sabitleme, yetki
 doğrulaması ve kalıcı sonuç seçimi bu testlerin dışındadır.
 
-Phase 6.3, bağlanan içeriği seçilen `layout_key` ve düğüm kapsamıyla eşleyebilir.
-Doğrulanmış yerel chunk'lar ve eksik baytlar bu kapsamda hesaplanabilir ve
-mevcut `InputAvailabilityObservation` bayt özetine dönüştürülebilir. Henüz
-çözümlenmemiş girdi ve bilinmeyen düğüm gözlemi ayrı durumlardır. Çıktısı
-kabul edilmiş bir üreticinin içeriği, tüketici düğümde erişilmeden girdi hazır
-sayılmaz. [Dağıtık durum sözleşmesi](distributed_state_contract.md)
+Phase 6.3, mevcut `InputBinding` üzerinden içeriği seçilen tam manifest ve
+hedef düğüm gözlemiyle eşleştirir. Doğrulanmış chunk konumları ve eksik baytlar
+bu kapsamda hesaplanır. Ölçüm biliniyorsa `InputAvailabilityObservation`
+özeti türetilebilir. Bağımlı girdi, üretici çıktısı yetkili kabul aldıktan ve
+içerik tüketici düğümünde tam doğrulandıktan sonra veri açısından hazırdır.
+[Düğümde içerik erişilebilirliği ve girdi hazırlığı](node_content_availability_contract.md)
