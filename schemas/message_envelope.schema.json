@@ -1,0 +1,346 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Edge middleware mesaj zarfı v1.0 (G-1.1 taslağı)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "envelope_version",
+    "message_id",
+    "sender_node_id",
+    "sent_at",
+    "msg_type",
+    "attempt",
+    "membership_configuration_id",
+    "payload"
+  ],
+  "properties": {
+    "envelope_version": {
+      "const": "1.0"
+    },
+    "message_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sender_node_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sent_at": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "msg_type": {
+      "enum": [
+        "membership.hello",
+        "task.announce",
+        "task.bid",
+        "task.assign",
+        "quorum.request",
+        "quorum.vote",
+        "quorum.decision",
+        "authority.event",
+        "lease.renew",
+        "effect.apply",
+        "result.submit",
+        "result.ack",
+        "state.delta",
+        "state.pull",
+        "block.request",
+        "block.chunk"
+      ]
+    },
+    "in_reply_to": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "membership_configuration_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "signature": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "alg",
+        "key_id",
+        "value"
+      ],
+      "properties": {
+        "alg": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "msg_type": {
+            "const": "quorum.decision"
+          }
+        },
+        "required": [
+          "msg_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/quorum_decision"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "msg_type": {
+            "const": "authority.event"
+          }
+        },
+        "required": [
+          "msg_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/authority_event"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "msg_type": {
+            "const": "effect.apply"
+          }
+        },
+        "required": [
+          "msg_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/effect_apply"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "msg_type": {
+            "const": "result.submit"
+          }
+        },
+        "required": [
+          "msg_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/result_submit"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "quorum_decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision_id",
+        "task_id",
+        "owner_node_id",
+        "membership_configuration_id",
+        "fencing_token",
+        "scope",
+        "votes"
+      ],
+      "properties": {
+        "decision_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "task_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_node_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "membership_configuration_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fencing_token": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "scope": {
+          "enum": [
+            "grant_ownership",
+            "transfer_ownership"
+          ]
+        },
+        "votes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "authority_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "task_id",
+        "security_class",
+        "event_type",
+        "issuer_node_id",
+        "issued_at",
+        "payload"
+      ],
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "task_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "security_class": {
+          "enum": [
+            "routine",
+            "critical"
+          ]
+        },
+        "event_type": {
+          "enum": [
+            "ownership_granted",
+            "ownership_transferred",
+            "lease_renewed",
+            "ownership_released",
+            "ownership_revoked",
+            "result_accepted",
+            "cancellation_confirmed"
+          ]
+        },
+        "issuer_node_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "issued_at": {
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time"
+        },
+        "payload": {
+          "type": "object"
+        }
+      }
+    },
+    "effect_apply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "owner_node_id",
+        "fencing_token",
+        "security_class"
+      ],
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_node_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fencing_token": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "security_class": {
+          "enum": [
+            "routine",
+            "critical"
+          ]
+        }
+      }
+    },
+    "result_submit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "owner_node_id",
+        "fencing_token",
+        "security_class",
+        "execution_id",
+        "output_manifest_id"
+      ],
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_node_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fencing_token": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "security_class": {
+          "enum": [
+            "routine",
+            "critical"
+          ]
+        },
+        "execution_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "output_manifest_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
