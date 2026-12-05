@@ -99,6 +99,25 @@ REST API/FastAPI, atama algoritması, yürütme motoru, CRDT, quorum, lease yön
 fencing token üretimi, idempotency motoru, PQC, veri tabanı ve gerçek ağ
 haberleşmesi bu aşamada uygulanmamıştır.
 
+## G-2.1 / Rutin görevlerde yerel ilk atama
+
+`RoutineAssignmentEngine.assign_initial` görev tanımını, güncel `TaskStatus`
+değerini ve yerel `LocalBid` tekliflerini alır. Çağıran taraf, teklifleri
+iletmeden önce işçilerin ilgili görev için uygunluğunu ve erişilebilirliğini
+doğrular. Motor yalnızca eşleşen görev kimliğine ait teklifleri değerlendirir.
+
+Geçici koordinatörün isteğe bağlı önerisi, işçi kimliği bu teklifler arasında
+yer alıyorsa seçilir. Diğer durumlarda motor, işçi kimliğine göre büyük ve
+küçük harfe duyarlı sözlüksel sıralamada ilk adayı seçer. Tekliflerin geliş
+sırası ve aynı işçinin teklifini yinelemesi seçimi değiştirmez.
+
+Geçerli teklif yoksa görev `CREATED` kalır. İlk atama, normal
+`CREATED → ASSIGNED` geçişini uygular ve işçi için bir `RoutineOwnershipClaim`
+oluşturur. Motor, görev başına ilk kaydı bellekte tutar. Aynı motor örneğinde
+tekrarlanan istek, eski `CREATED` durumuyla gelse bile mevcut kaydı döndürür.
+Bu güvence motor örneğinin ömrüyle sınırlıdır. Kritik görevler sahiplik
+verilmeden çağıranın bildirdiği durumda kalır.
+
 ## Testler
 
 Repo kökünden:
