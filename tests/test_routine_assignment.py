@@ -6,7 +6,7 @@ from threading import Barrier
 
 import pytest
 
-from edge_middleware.models.ownership import RoutineOwnershipClaim
+from edge_middleware.models.ownership import RoutineClaimRef, RoutineOwnershipClaim
 from edge_middleware.models.resource_requirements import ResourceRequirements
 from edge_middleware.models.task_definition import TaskDefinition
 from edge_middleware.models.task_lifecycle import TaskStatus
@@ -129,3 +129,200 @@ def test_critical_task_does_not_get_a_routine_claim(task, suggestion):
         [LocalBid(critical_task.task_id, "worker-a")],
         coordinator_suggestion=suggestion,
     ) == (TaskStatus.CREATED, None)
+
+
+class ManualClock:
+    def __init__(self):
+        self.now = 100.0
+
+    def __call__(self):
+        return self.now
+
+    def advance(self, seconds):
+        self.now += seconds
+
+
+@pytest.fixture
+def clock():
+    return ManualClock()
+
+
+@pytest.fixture
+def engine(clock):
+    return RoutineAssignmentEngine(timeout_seconds=10, clock=clock)
+
+
+@pytest.fixture
+def initial_claim(engine, task):
+    status, claim = engine.assign_initial(task, TaskStatus.CREATED, [LocalBid(task.task_id, "worker-a")])
+    assert status is TaskStatus.ASSIGNED
+    return claim
+
+
+def claim_ref(claim):
+    return RoutineClaimRef(claim.task_id, claim.owner_node_id, claim.claim_id)
+
+
+def test_start_requires_the_current_claim_and_reuses_the_execution(engine, task, initial_claim):
+    ref = claim_ref(initial_claim)
+    assert engine.start_execution(replace(ref, task_id="another-task")) is None
+    assert engine.start_execution(replace(ref, owner_node_id="worker-b")) is None
+    assert engine.start_execution(replace(ref, claim_id="unknown-claim")) is None
+    assert not engine.heartbeat(ref, "missing-execution")
+
+    start = Barrier(2)
+
+    def start_execution(_):
+        start.wait(timeout=5)
+        return engine.start_execution(ref)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        first, retry = executor.map(start_execution, range(2))
+
+    assert first.execution_id is not None
+    assert claim_ref(first) == ref
+    assert retry is first
+    assert initial_claim.execution_id is None
+    assert engine.assign_initial(task, TaskStatus.CREATED, []) == (TaskStatus.RUNNING, first)
+
+
+def test_timely_heartbeat_extends_the_window(engine, clock, task, initial_claim):
+    ref = claim_ref(initial_claim)
+    claim = engine.start_execution(ref)
+    clock.advance(8)
+    assert engine.heartbeat(ref, claim.execution_id)
+
+    clock.advance(9)
+    bids = [LocalBid(task.task_id, "worker-b")]
+    assert engine.reassign_expired(task, bids) == (TaskStatus.RUNNING, claim)
+
+    clock.advance(1)
+    assert not engine.heartbeat(ref, claim.execution_id)
+    assert engine.reassign_expired(task, bids)[0] is TaskStatus.ASSIGNED
+
+
+@pytest.mark.parametrize("suggestion", [None, "worker-unavailable", "worker-a"])
+def test_timeout_transfers_to_another_local_worker_and_rejects_stale_messages(
+    engine, clock, task, initial_claim, suggestion
+):
+    ref_a = claim_ref(initial_claim)
+    clock.advance(7)
+    claim_a = engine.start_execution(ref_a)
+    bids = [
+        LocalBid(task.task_id, "worker-c"),
+        LocalBid(task.task_id, "worker-a"),
+        LocalBid(task.task_id, "worker-b"),
+        LocalBid("another-task", "worker-0"),
+    ]
+    clock.advance(2)
+    assert engine.reassign_expired(task, bids) == (TaskStatus.RUNNING, claim_a)
+
+    clock.advance(1)
+    status, assigned_b = engine.reassign_expired(task, bids, coordinator_suggestion=suggestion)
+    assert status is TaskStatus.ASSIGNED
+    assert assigned_b.owner_node_id == "worker-b"
+    assert assigned_b.claim_id != claim_a.claim_id
+    assert assigned_b.predecessor_claim == ref_a
+    assert assigned_b.execution_id is None
+
+    assert engine.start_execution(ref_a) is None
+    assert not engine.heartbeat(ref_a, claim_a.execution_id)
+    assert engine.assign_initial(task, TaskStatus.CREATED, bids) == (TaskStatus.ASSIGNED, assigned_b)
+
+    ref_b = claim_ref(assigned_b)
+    claim_b = engine.start_execution(ref_b)
+    assert claim_b.execution_id is not None and claim_b.execution_id != claim_a.execution_id
+    assert claim_b.predecessor_claim == ref_a
+    clock.advance(9)
+    assert not engine.heartbeat(ref_a, claim_a.execution_id)
+    assert not engine.heartbeat(ref_b, claim_a.execution_id)
+    assert engine.assign_initial(task, TaskStatus.ASSIGNED, bids) == (TaskStatus.RUNNING, claim_b)
+    assert engine.reassign_expired(task, bids) == (TaskStatus.RUNNING, claim_b)
+
+    clock.advance(1)
+    status, claim_c = engine.reassign_expired(task, bids, coordinator_suggestion="worker-c")
+    assert status is TaskStatus.ASSIGNED
+    assert claim_c.owner_node_id == "worker-c"
+    assert claim_c.predecessor_claim == ref_b
+
+
+@pytest.mark.parametrize("started", [False, True])
+def test_expired_claim_without_another_eligible_bid_preserves_state(
+    engine, clock, task, initial_claim, started
+):
+    ref = claim_ref(initial_claim)
+    claim = engine.start_execution(ref) if started else initial_claim
+    expected_status = TaskStatus.RUNNING if started else TaskStatus.ASSIGNED
+    clock.advance(10)
+    bids = [LocalBid(task.task_id, "worker-a"), LocalBid("another-task", "worker-b")]
+
+    status, current_claim = engine.reassign_expired(task, bids)
+    assert status is expected_status
+    assert current_claim is claim
+    assert engine.start_execution(ref) is None
+    if started:
+        assert not engine.heartbeat(ref, claim.execution_id)
+
+    status, replacement = engine.reassign_expired(task, [LocalBid(task.task_id, "worker-b")])
+    assert status is TaskStatus.ASSIGNED
+    assert replacement.predecessor_claim == ref
+
+
+@pytest.mark.parametrize(
+    "transferability", [TaskTransferability.CHECKPOINT, TaskTransferability.NON_TRANSFERABLE]
+)
+def test_restart_does_not_transfer_tasks_with_other_policies(engine, clock, task, transferability):
+    protected_task = replace(task, transferability=transferability)
+    _, claim = engine.assign_initial(
+        protected_task, TaskStatus.CREATED, [LocalBid(task.task_id, "worker-a")]
+    )
+    running_claim = engine.start_execution(claim_ref(claim))
+    clock.advance(10)
+
+    bids = [LocalBid(task.task_id, "worker-b")]
+    assert engine.reassign_expired(protected_task, bids) == (TaskStatus.RUNNING, running_claim)
+    assert engine.reassign_expired(task, bids) == (TaskStatus.RUNNING, running_claim)
+
+
+def test_critical_task_cannot_use_timeout_reassignment(engine, clock, task, initial_claim):
+    critical_task = replace(task, security_class=TaskSecurityClass.CRITICAL)
+    clock.advance(10)
+    bids = [LocalBid(task.task_id, "worker-b")]
+    assert engine.reassign_expired(critical_task, bids) == (TaskStatus.CREATED, None)
+    assert engine.assign_initial(task, TaskStatus.CREATED, bids) == (TaskStatus.ASSIGNED, initial_claim)
+
+
+@pytest.mark.parametrize("elapsed", [9, 10])
+def test_concurrent_heartbeat_and_reassignment_obey_the_deadline(
+    engine, clock, task, initial_claim, elapsed
+):
+    ref = claim_ref(initial_claim)
+    claim = engine.start_execution(ref)
+    clock.advance(elapsed)
+    ready = Barrier(2)
+
+    def send_heartbeat():
+        ready.wait(timeout=5)
+        return engine.heartbeat(ref, claim.execution_id)
+
+    def reassign():
+        ready.wait(timeout=5)
+        return engine.reassign_expired(task, [LocalBid(task.task_id, "worker-b")])
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        renewed = executor.submit(send_heartbeat)
+        outcome = executor.submit(reassign)
+        status, current_claim = outcome.result()
+
+    assert renewed.result() is (elapsed == 9)
+    if elapsed == 9:
+        assert (status, current_claim) == (TaskStatus.RUNNING, claim)
+    else:
+        assert status is TaskStatus.ASSIGNED
+        assert current_claim.owner_node_id == "worker-b"
+
+
+@pytest.mark.parametrize("timeout", [0, -1, float("inf"), float("nan")])
+def test_timeout_must_be_finite_and_positive(timeout):
+    with pytest.raises(ValueError, match="timeout_seconds must be finite and positive"):
+        RoutineAssignmentEngine(timeout_seconds=timeout)
