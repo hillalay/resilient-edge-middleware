@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.resilient-edge-middleware.invalid/g-1.2/v1/task-output.schema.json",
+  "title": "G-1.2 v1 task output bundles",
+  "$ref": "#/$defs/OutputManifest",
+  "$defs": {
+    "OutputEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "output_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "content_hash": { "$ref": "common.schema.json#/$defs/Sha256" }
+      },
+      "required": ["output_id", "content_hash"]
+    },
+    "OutputManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "output_manifest_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "execution_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "worker_node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
+        "ownership_ref": { "$ref": "authority.schema.json#/$defs/OwnershipReference" },
+        "outputs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/OutputEntry" },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "output_manifest_id",
+        "task_id",
+        "execution_id",
+        "worker_node_id",
+        "ownership_ref",
+        "outputs"
+      ]
+    }
+  }
+}

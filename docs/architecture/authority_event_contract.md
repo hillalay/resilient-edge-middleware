@@ -109,6 +109,14 @@ Gerçek sonuç kabulü, girişim ile çıktı eşleşmesinin ve yetki bağlamın
 doğrulanmasını gerektirir. Rutin görevde mantıksal sonuç tekilleştirilir. Kritik
 görevde tekilleştirmeye ek olarak yetki ve fencing uygulanır.
 
+Phase 6.2'de `(AuthorityEvent.task_id, ResultAcceptance.output_manifest_id)`
+çifti `OutputManifest` paketini seçer. Paket, kabuldeki `execution_id` ve
+`ownership_ref` ile eşleşmelidir. Manifest kimliği opak kalır. Paket ile kabul
+olayı ayrı ayrı ulaşabilir. Bağımlı girdiye yalnız yetki katmanının geçerli
+sonuç olarak seçtiği kabul olayı ve eşleşen paket sağlanır. Çıktının gerçek
+bayt doğrulaması ayrıca yürütülür.
+[Phase 6.2 girdi ve çıktı sözleşmesi](task_input_output_contract.md)
+
 `CancellationRequest`, `request_id`, `task_id`, `requester_node_id` metin
 alanlarını ve UTC'ye normalleştirilen `requested_at` zamanını taşır. Sonraki
 `cancellation_confirmed` olayı `request_id` üzerinden bu isteğe bağlanır. Henüz
@@ -134,7 +142,7 @@ sorumluluklardır. Bu sözleşme yalnızca kayıt yapısını doğrular.
 
 | Aşama | Bağlantı noktası ve kesinleştirilecek kararlar |
 | --- | --- |
-| Phase 6 Input/Output | `output_manifest_id` üzerinden görev, girişim ve manifest bağı, içerik kimliği, bütünlük doğrulaması ve sonuç tekilleştirme anahtarı. Faz 5'te manifest kimliği opak bir metindir. |
+| Phase 6.2 Input/Output | `validate_output_acceptance` görev, paket, girişim ve sahiplik referanslarını karşılaştırır. `validate_output_ownership` çağıranın çözümlediği sahiplik kaydını paketle karşılaştırır. Yetkili sonucu seçme ve görev başına tekilleştirme çalışma zamanında kalır. |
 | G-2.1 | Quorum karar referansının ad alanı ve çözümleme yöntemi, üyelik yapılandırması kimlikleri, kararın beş alanla eşleşmesi, geçerli üyelik ve karar kanıtının biçimi. |
 | G-2.2 | Yetkili sahiplik geçmişi ve monoton token kapsamı, lease yenileme ve saat kuralları, güvenli durdurma kanıtı, sonuç ve kaynak sınırlarındaki fencing. |
 | G-3.1 | Olay günlüğü ve mesaj zarfı eşlemesi, karar bildiricisi ile taşıyıcı gönderenin ayrımı, olay kimliği kapsamı, aynı kimlikle farklı içeriğin saptanması, sıralama ve yeniden oynatma politikası. |

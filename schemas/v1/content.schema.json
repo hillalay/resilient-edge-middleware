@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.resilient-edge-middleware.invalid/g-1.2/v1/content.schema.json",
+  "title": "G-1.2 v1 content shared by inputs and outputs",
+  "$ref": "#/$defs/ContentManifest",
+  "$defs": {
+    "ChunkDescriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "chunk_hash": { "$ref": "common.schema.json#/$defs/Sha256" },
+        "size_bytes": { "$ref": "common.schema.json#/$defs/PositiveInteger" }
+      },
+      "required": ["chunk_hash", "size_bytes"]
+    },
+    "ContentManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "content_hash": { "$ref": "common.schema.json#/$defs/Sha256" },
+        "size_bytes": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+        "chunk_size_bytes": { "$ref": "common.schema.json#/$defs/PositiveInteger" },
+        "chunks": { "type": "array", "items": {"$ref":"#/$defs/ChunkDescriptor"} }
+      },
+      "required": ["content_hash", "size_bytes", "chunk_size_bytes", "chunks"],
+      "if": { "properties": {"size_bytes":{"const":0}} },
+      "then": {
+        "properties": {
+          "content_hash": {
+            "const": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "chunks": { "maxItems": 0 }
+        }
+      },
+      "else": { "properties": {"chunks":{"minItems":1}} }
+    }
+  }
+}

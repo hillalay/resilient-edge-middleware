@@ -1,0 +1,46 @@
+{
+  "task_observation": {
+    "task_id": "aggregate-1",
+    "observer_node_id": "worker-b",
+    "observed_status": "assigned",
+    "source_revision": 1,
+    "observed_at": "2026-11-26T09:03:00Z",
+    "known_execution_ids": [
+      "attempt-b1"
+    ]
+  },
+  "routine_execution": {
+    "task_id": "collect-1",
+    "execution_id": "attempt-a1",
+    "worker_node_id": "worker-a",
+    "status": "succeeded",
+    "source_revision": 2,
+    "observed_at": "2026-11-26T09:02:00Z",
+    "progress_bps": 10000,
+    "started_at": "2026-11-26T09:01:00Z",
+    "finished_at": "2026-11-26T09:02:00Z",
+    "failure_code": null
+  },
+  "critical_execution": {
+    "task_id": "aggregate-1",
+    "execution_id": "attempt-b1",
+    "worker_node_id": "worker-b",
+    "status": "succeeded",
+    "source_revision": 3,
+    "observed_at": "2026-11-26T09:05:00Z",
+    "progress_bps": 10000,
+    "started_at": "2026-11-26T09:04:00Z",
+    "finished_at": "2026-11-26T09:05:00Z",
+    "failure_code": null
+  },
+  "partial_input_summary": {
+    "node_id": "worker-b",
+    "task_id": "aggregate-1",
+    "input_id": "collected-events",
+    "available_verified_bytes": 2,
+    "source_revision": 8,
+    "observed_at": "2026-11-26T09:03:00Z",
+    "expected_content_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "expected_size_bytes": 3
+  }
+}

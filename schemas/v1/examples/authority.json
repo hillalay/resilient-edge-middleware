@@ -1,0 +1,101 @@
+{
+  "routine_grant": {
+    "event_id": "event-a1",
+    "task_id": "collect-1",
+    "security_class": "routine",
+    "event_type": "ownership_granted",
+    "issuer_node_id": "coordinator",
+    "issued_at": "2026-11-26T09:00:00Z",
+    "payload": {
+      "task_id": "collect-1",
+      "claim_id": "claim-a1",
+      "owner_node_id": "worker-a",
+      "execution_id": "attempt-a1"
+    }
+  },
+  "routine_acceptance": {
+    "event_id": "event-a2",
+    "task_id": "collect-1",
+    "security_class": "routine",
+    "event_type": "result_accepted",
+    "issuer_node_id": "coordinator",
+    "issued_at": "2026-11-26T09:02:00Z",
+    "payload": {
+      "execution_id": "attempt-a1",
+      "output_manifest_id": "manifest-a1",
+      "ownership_ref": {
+        "kind": "routine_claim",
+        "task_id": "collect-1",
+        "owner_node_id": "worker-a",
+        "claim_id": "claim-a1"
+      }
+    }
+  },
+  "critical_grant": {
+    "event_id": "event-b1",
+    "task_id": "aggregate-1",
+    "security_class": "critical",
+    "event_type": "ownership_granted",
+    "issuer_node_id": "coordinator",
+    "issued_at": "2026-11-26T09:03:00Z",
+    "payload": {
+      "authorization_id": "auth-b1",
+      "task_id": "aggregate-1",
+      "owner_node_id": "worker-b",
+      "membership_configuration_id": "membership-1",
+      "fencing_token": 1,
+      "scope": "grant_ownership",
+      "quorum_decision_ref": {
+        "decision_id": "quorum-b1"
+      }
+    }
+  },
+  "first_lease": {
+    "lease_id": "lease-b1",
+    "ownership_ref": {
+      "kind": "critical_authorization",
+      "task_id": "aggregate-1",
+      "authorization_id": "auth-b1"
+    },
+    "issuer_node_id": "coordinator",
+    "issued_at": "2026-11-26T09:03:00Z",
+    "duration_ms": 120000
+  },
+  "lease_renewal": {
+    "event_id": "event-b2",
+    "task_id": "aggregate-1",
+    "security_class": "critical",
+    "event_type": "lease_renewed",
+    "issuer_node_id": "coordinator",
+    "issued_at": "2026-11-26T09:04:00Z",
+    "payload": {
+      "lease_id": "lease-b2",
+      "ownership_ref": {
+        "kind": "critical_authorization",
+        "task_id": "aggregate-1",
+        "authorization_id": "auth-b1"
+      },
+      "issuer_node_id": "coordinator",
+      "issued_at": "2026-11-26T09:04:00Z",
+      "duration_ms": 120000,
+      "predecessor_lease_id": "lease-b1"
+    }
+  },
+  "critical_acceptance": {
+    "event_id": "event-b3",
+    "task_id": "aggregate-1",
+    "security_class": "critical",
+    "event_type": "result_accepted",
+    "issuer_node_id": "coordinator",
+    "issued_at": "2026-11-26T09:05:00Z",
+    "payload": {
+      "execution_id": "attempt-b1",
+      "output_manifest_id": "manifest-b1",
+      "ownership_ref": {
+        "kind": "critical_authorization",
+        "task_id": "aggregate-1",
+        "authorization_id": "auth-b1"
+      }
+    }
+  }
+}

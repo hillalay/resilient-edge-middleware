@@ -1,0 +1,32 @@
+{
+  "events_content": {
+    "content_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "size_bytes": 3,
+    "chunk_size_bytes": 2,
+    "chunks": [
+      {
+        "chunk_hash": "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603",
+        "size_bytes": 2
+      },
+      {
+        "chunk_hash": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+        "size_bytes": 1
+      }
+    ]
+  },
+  "summary_content": {
+    "content_hash": "3608bca1e44ea6c4d268eb6db02260269892c0b42b86bbf1e77a6fa16c3c9282",
+    "size_bytes": 3,
+    "chunk_size_bytes": 2,
+    "chunks": [
+      {
+        "chunk_hash": "769a4e6d0003189c7e96c5d9b7e810a0d11c3a12832527ec94b0f86d277f51ca",
+        "size_bytes": 2
+      },
+      {
+        "chunk_hash": "594e519ae499312b29433b7dd8a97ff068defcba9755b6d5d00e84c524d67b06",
+        "size_bytes": 1
+      }
+    ]
+  }
+}

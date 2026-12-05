@@ -80,6 +80,11 @@ sağladığı ve süreç örneği boyunca sabit kalan bir `source_incarnation_id
 bir kaynak kimliği olur. Akışların karşılaştırılması, kaynak örneğinin
 ayırt edilebilmesine bağlıdır.
 
+Phase 6.3 düğüm içerik gözleminde `source_incarnation_id` alanı açıkça taşınır.
+Bu kayıt için revizyon kapsamı düğüm, içerik hash'i, parçalama boyutu ve kaynak
+örneğidir. Phase 4 görev girdisi özetinin revizyon kapsamı yukarıdaki gibi
+kalır. Özetin kaynak örneğini çağıran taşıma bağlamında korur.
+
 Zamanlar çağıran tarafından sağlanır ve UTC'ye normalleştirilir. Aynı düğümde
 bile duvar saati ayarlanabilir. Başlangıç, bitiş ve gözlem zamanları birbirinden
 bağımsız doğrulanır. Olay sırası veya yetki çıkarımı bu alanlara dayanamaz.
@@ -108,11 +113,12 @@ bağımsız doğrulanır. Olay sırası veya yetki çıkarımı bu alanlara daya
   başarısızlığına kanıt oluşturmaz. Girdi bayt sayısı da gözlemden sonra
   değişebilen yerel bir ölçümdür.
 
-Phase 6 Input/Output sözleşmeleri, `task_id` ve `input_id` üzerinden tanımdaki
-girdi bağını, beklenen içerik kimliğini, chunk bitmap'ini, hash doğrulamayı ve
-blok deposunu ele alır. Phase 4 H2 için düğüm başına mevcut bayt gözlemi
-sağlar. İçeriğin hazır sayılması ve bu bilginin bir atama kararına etkisi ayrı
-değerlendirilir.
+Phase 6.3, `(task_id, input_id)` bağını seçilen içerik manifesti ve hedef
+düğüm gözlemiyle eşleştirir. Bilinen sonuçtan `InputAvailabilityObservation`
+özeti türetilebilir. Özet kaynak gözlemin UTC zamanını korur ve kendi görev
+girdisi akışının revizyonunu alır. Bilinmeyen gözlem için özet üretilmez.
+Tam içerik doğrulaması ve eksik chunk bilgisi ayrı değerlendirmede tutulur.
+[Düğümde içerik erişilebilirliği ve girdi hazırlığı](node_content_availability_contract.md)
 
 ## Yapısal doğrulama
 

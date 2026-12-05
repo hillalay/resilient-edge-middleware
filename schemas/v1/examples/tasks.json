@@ -1,0 +1,55 @@
+{
+  "routine_task": {
+    "task_id": "collect-1",
+    "task_type": "collect",
+    "security_class": "routine",
+    "transferability": "restart",
+    "resource_requirements": {
+      "min_cpu_millicores": 250,
+      "min_ram_bytes": 134217728,
+      "estimated_compute_ms": 1500,
+      "required_capabilities": [
+        "sensor"
+      ]
+    },
+    "priority": 30,
+    "created_at": "2026-11-26T09:00:00Z",
+    "input_refs": [
+      {
+        "input_id": "seed",
+        "content_hash": "3608bca1e44ea6c4d268eb6db02260269892c0b42b86bbf1e77a6fa16c3c9282",
+        "size_bytes": 3
+      }
+    ],
+    "dependency_task_ids": []
+  },
+  "critical_task": {
+    "task_id": "aggregate-1",
+    "task_type": "aggregate",
+    "security_class": "critical",
+    "transferability": "checkpoint",
+    "resource_requirements": {
+      "min_cpu_millicores": 500,
+      "min_ram_bytes": 268435456,
+      "estimated_compute_ms": 2500,
+      "required_capabilities": []
+    },
+    "priority": 60,
+    "created_at": "2026-11-26T09:00:00Z",
+    "deadline_at": "2026-11-26T09:15:00Z",
+    "dependency_task_ids": [
+      "collect-1"
+    ],
+    "input_refs": [
+      {
+        "input_id": "collected-events",
+        "content_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "size_bytes": 3,
+        "producer_output": {
+          "producer_task_id": "collect-1",
+          "output_id": "events"
+        }
+      }
+    ]
+  }
+}
