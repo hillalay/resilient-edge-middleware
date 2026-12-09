@@ -53,6 +53,14 @@ def s5_nonmono(c, i):
     r = c.decide(t, "B", 3, ["v1", "v2"], "transfer_ownership", prev=f"a-{t}-1")
     return r == (409, "non_monotonic_token"), {}
 
+def s6_unsupported_event(c, i):
+    t = f"s6-{i}"; c.decide(t, "A", 1, ["v1", "v2"])
+    ev = {"event_id": f"e-{t}-r", "task_id": t, "security_class": "critical", "event_type": "lease_renewed",
+          "issuer_node_id": "v1", "issued_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "payload": {"owner_node_id": "A"}}
+    code, body = post(c.sink, envelope("authority.event", "v1", ev))
+    res = [(o["msg"], o["decision"]) for o in outs(c.worker("A", t, token=1, dur=0))]   # mevcut yetki bozulmamalı
+    return (code, body["decision"]) == (422, "unsupported_event_type") and res == [("effect.apply", "ok"), ("result.submit", "accepted")], {}
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("-n", type=int, default=30); ap.add_argument("--out", default="results")
     ap.add_argument("--schema", default=os.path.join(HERE, "..", "..", "schemas", "message_envelope.schema.json"))
@@ -62,7 +70,8 @@ if __name__ == "__main__":
     sink = subprocess.Popen([sys.executable, os.path.join(HERE, "sink.py"), "--port", str(port), "--log", log], stdout=subprocess.DEVNULL)
     time.sleep(0.7); c = Ctx(f"http://127.0.0.1:{port}"); gate = os.path.join(tempfile.gettempdir(), "gateA")
     sc = {"s1_routine_duplicate": s1_routine_dup, "s2_stale_after_transfer": lambda c, i: s2_stale(c, i, gate),
-          "s3_no_quorum": s3_no_quorum, "s4_forged_owner_or_token": s4_forged, "s5_non_monotonic_token": s5_nonmono}
+          "s3_no_quorum": s3_no_quorum, "s4_forged_owner_or_token": s4_forged, "s5_non_monotonic_token": s5_nonmono,
+          "s6_unsupported_event_type": s6_unsupported_event}
     rows = []
     try:
         for name, fn in sc.items():

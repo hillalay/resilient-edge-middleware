@@ -5,6 +5,7 @@ from common import now_ms
 
 VOTERS = {"v1", "v2", "v3"}          # cfg-1 oy veren çekirdek
 CONFIGS = {"cfg-1"}
+SUPPORTED_EVENTS = {"ownership_granted", "ownership_transferred"}
 lock = threading.Lock()
 decisions, auth, accepted, effects = {}, {}, {}, {}
 LOG = None
@@ -29,6 +30,7 @@ def handle(env):
     if t == "authority.event":
         body = p["payload"]
         if p["security_class"] == "routine": return 200, "recorded"
+        if p["event_type"] not in SUPPORTED_EVENTS: return 422, "unsupported_event_type"  # ör. kritik lease_renewed henüz işlenmiyor
         task = p["task_id"]; d = decisions.get(body["quorum_decision_ref"]["decision_id"])
         if d is None: return 403, "unknown_decision"
         five = ("task_id", "owner_node_id", "membership_configuration_id", "fencing_token")
