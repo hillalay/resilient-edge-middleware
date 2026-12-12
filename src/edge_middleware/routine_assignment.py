@@ -61,6 +61,7 @@ class RoutineResultDecision:
 @dataclass(slots=True)
 class _AcceptedResult:
     decision: RoutineResultDecision
+    # The enclosing task supplies the task_id portion of the manifest key.
     manifest_identities: dict[str, _ManifestIdentity]
 
 
@@ -357,8 +358,7 @@ class RoutineAssignmentEngine:
             accepted = record.accepted
             if accepted is not None:
                 return self._decide_after_acceptance(
-                    accepted, manifest_id, identity, verification, content_error,
-                    evidence_supplied=output_content is not None,
+                    accepted, manifest_id, identity, verification, content_error
                 )
             if content_error is not None:
                 return RoutineResultDecision("rejected", content_error, candidate_verification=verification)
@@ -397,22 +397,12 @@ class RoutineAssignmentEngine:
         identity: _ManifestIdentity,
         verification: ContentVerification,
         content_error: str | None,
-        *,
-        evidence_supplied: bool,
     ) -> RoutineResultDecision:
         accepted = result.decision
         if result.manifest_identities.setdefault(manifest_id, identity) != identity:
             return replace(
                 accepted, outcome="conflict", reason="manifest_conflict", candidate_verification=verification
             )
-        if accepted.manifest is not None and manifest_id == accepted.manifest.output_manifest_id:
-            if content_error is not None and evidence_supplied:
-                return replace(
-                    accepted, outcome="rejected", reason=content_error, candidate_verification=verification
-                )
-            if verification == accepted.candidate_verification:
-                return accepted
-            return replace(accepted, candidate_verification=verification)
         return replace(
             accepted, outcome="duplicate", reason=content_error, candidate_verification=verification
         )

@@ -390,7 +390,8 @@ def test_acceptance_stores_one_event_and_reuses_it_on_retry(engine, task, starte
     )
     assert engine.get_status(task.task_id) is TaskStatus.COMPLETED
     replay = engine.accept_result(**(submission | {"output_content": None}))
-    assert replay.outcome == replay.accepted_status == "accepted"
+    assert replay.outcome == "duplicate"
+    assert replay.accepted_status == "accepted"
     assert replay.candidate_verification == "missing"
     assert replay.event is accepted.event
     assert replay.manifest is accepted.manifest
@@ -440,13 +441,16 @@ def test_first_valid_result_wins_after_both_attempts_start(engine, task, clock, 
     assert loser.outcome == "duplicate"
     assert loser.event is winner.event
     assert loser.manifest is winner.manifest
-    assert engine.accept_result(**submission) is winner
+    replay = engine.accept_result(**submission)
+    assert replay.outcome == "duplicate"
+    assert replay.event is winner.event
+    assert replay.manifest is winner.manifest
 
 
 @pytest.mark.parametrize(
     ("case", "outcomes"),
     [("different_keys", ["accepted", "duplicate"]), ("same_key", ["accepted", "conflict"]),
-     ("identical_retry", ["accepted", "accepted"])],
+     ("identical_retry", ["accepted", "duplicate"])],
 )
 def test_concurrent_submissions_commit_only_one_event(
     engine, task, clock, started_claim, monkeypatch, case, outcomes
@@ -484,11 +488,13 @@ def test_manifest_id_conflict_cannot_replace_the_accepted_output(engine, started
     assert conflicting.event is accepted.event
     digest, (content, _) = next(iter(original["output_content"].items()))
     tampered_retry = original | {"output_content": {digest: (content, (b"b",))}}
-    rejected = engine.accept_result(**tampered_retry)
-    assert (rejected.outcome, rejected.reason) == ("rejected", "output_content_invalid")
-    assert rejected.candidate_verification == "invalid"
-    assert rejected.event is accepted.event
-    assert engine.accept_result(**original) is accepted
+    retry = engine.accept_result(**tampered_retry)
+    assert (retry.outcome, retry.reason) == ("duplicate", "output_content_invalid")
+    assert retry.candidate_verification == "invalid"
+    assert retry.event is accepted.event
+    verified_retry = engine.accept_result(**original)
+    assert (verified_retry.outcome, verified_retry.candidate_verification) == ("duplicate", "verified")
+    assert verified_retry.event is accepted.event
 
 
 def test_reordered_outputs_replay_the_same_acceptance_but_changed_named_content_conflicts(engine, started_claim):
@@ -502,13 +508,31 @@ def test_reordered_outputs_replay_the_same_acceptance_but_changed_named_content_
     }}
     winner = engine.accept_result(**original)
     reordered = replace(manifest, outputs=manifest.outputs[::-1])
-    assert engine.accept_result(**(original | {"manifest": reordered})) is winner
+    replay = engine.accept_result(**(original | {"manifest": reordered}))
+    assert replay.outcome == "duplicate"
+    assert replay.event is winner.event
+    assert replay.manifest is manifest
     first, second = manifest.outputs
     changed = replace(manifest, outputs=(
         replace(first, content_hash=second.content_hash),
         replace(second, content_hash=first.content_hash),
     ))
     assert engine.accept_result(**(original | {"manifest": changed})).outcome == "conflict"
+
+
+def test_manifest_id_is_scoped_to_the_logical_task(engine, task, started_claim):
+    first = engine.accept_result(**result_submission(started_claim, manifest_id="shared", data=b"a"))
+    other_task = replace(task, task_id="another-task")
+    _, claim = engine.assign_initial(
+        other_task, TaskStatus.CREATED, [LocalBid(other_task.task_id, started_claim.owner_node_id)]
+    )
+    other_execution = engine.start_execution(claim_ref(claim))
+    second = engine.accept_result(**result_submission(other_execution, manifest_id="shared", data=b"b"))
+
+    assert first.outcome == second.outcome == "accepted"
+    assert first.event.event_id != second.event.event_id
+    assert first.manifest.manifest_key == (task.task_id, "shared")
+    assert second.manifest.manifest_key == (other_task.task_id, "shared")
 
 
 @pytest.mark.parametrize("verification", ["missing", "invalid", "verified"])
@@ -575,7 +599,9 @@ def test_result_rejects_invalid_execution_context(engine, task, started_claim, f
     else:
         submission["execution"] = replace(submission["execution"], status=ExecutionStatus.RUNNING)
 
-    assert engine.accept_result(**submission).outcome == "rejected"
+    rejected = engine.accept_result(**submission)
+    assert rejected.outcome == "rejected"
+    assert rejected.candidate_verification == "not_checked"
     assert engine.get_status(task.task_id) is TaskStatus.RUNNING
     assert engine.accept_result(**result_submission(started_claim)).outcome == "accepted"
 
@@ -647,7 +673,9 @@ def test_result_requires_verified_output_bytes_and_accepts_explicit_empty_output
         assert engine.get_status(task.task_id) is TaskStatus.RUNNING
 
     empty = replace(submission["manifest"], outputs=())
-    assert engine.accept_result(**(submission | {"manifest": empty, "output_content": None})).outcome == "accepted"
+    accepted = engine.accept_result(**(submission | {"manifest": empty, "output_content": None}))
+    assert accepted.outcome == "accepted"
+    assert accepted.candidate_verification == "not_required"
 
 
 @pytest.mark.parametrize("during_verification", ["cancel", "observe_cancellation", "reassign"])

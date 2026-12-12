@@ -99,102 +99,120 @@ REST API/FastAPI, atama algoritması, yürütme motoru, CRDT, quorum, lease yön
 fencing token üretimi, idempotency motoru, PQC, veri tabanı ve gerçek ağ
 haberleşmesi bu aşamada uygulanmamıştır.
 
-## G-2.1 / Rutin görevlerde yerel ilk atama
+## G-2.1 rutin görev sözleşmesi
 
-`RoutineAssignmentEngine.assign_initial` görev tanımını, güncel `TaskStatus`
-değerini ve yerel `LocalBid` tekliflerini alır. Çağıran taraf, teklifleri
-iletmeden önce işçilerin ilgili görev için uygunluğunu ve erişilebilirliğini
-doğrular. Motor yalnızca eşleşen görev kimliğine ait teklifleri değerlendirir.
+### Atama ve yürütme
 
-Geçici koordinatörün isteğe bağlı önerisi, işçi kimliği bu teklifler arasında
-yer alıyorsa seçilir. Diğer durumlarda motor, işçi kimliğine göre büyük ve
-küçük harfe duyarlı sözlüksel sıralamada ilk adayı seçer. Tekliflerin geliş
-sırası ve aynı işçinin teklifini yinelemesi seçimi değiştirmez.
+`assign_initial`, çağıranın uygunluğunu ve erişilebilirliğini doğruladığı
+`LocalBid` tekliflerini görev kimliğine göre süzer. Geçici koordinatörün önerdiği
+işçi uygun teklifler arasındaysa seçilir. Aksi halde işçi kimliğine göre büyük
+ve küçük harfe duyarlı sözlüksel sıralamadaki ilk aday seçilir. Teklif sırası
+ve tekrarları seçimi etkilemez. Aday yoksa görev `CREATED` kalır. İlk atama
+`CREATED → ASSIGNED` geçişini ve bir `RoutineOwnershipClaim` kaydını oluşturur.
+Atama tekrarı, eski bir `CREATED` bilgisiyle de mevcut claim'i döndürür.
 
-Geçerli teklif yoksa görev `CREATED` kalır. İlk atama, normal
-`CREATED → ASSIGNED` geçişini uygular ve işçi için bir `RoutineOwnershipClaim`
-oluşturur. Motor, görev başına ilk kaydı bellekte tutar. Aynı motor örneğinde
-tekrarlanan istek, eski `CREATED` durumuyla gelse bile mevcut kaydı döndürür.
-Bu güvence motor örneğinin ömrüyle sınırlıdır. Kritik görevler sahiplik
-verilmeden çağıranın bildirdiği durumda kalır.
+Motor güncel claim'i ve gerçekten başlamış eski girişimlerin claim'lerini ayrı
+tutar. `start_execution`, süresi dolmamış güncel claim için bir
+`execution_id` oluşturur. Claim geçerli kaldığı ve girdi bağları eşleştiği
+sürece başlatma tekrarı mevcut kimliği döndürür.
+Zaman aşımı yerel monoton saatle değerlendirilir. Zamanında gelen heartbeat
+güncel girişimin süresini uzatır. `reassign_expired`, `RESTART` politikasında
+süre dolduğunda ve başka bir uygun işçi varsa yeniden atar. Yeni claim'in
+`predecessor_claim` alanı bir önceki claim'i gösterir. Başlamamış claim'lerin
+tam kayıtları geçmişe alınmaz.
 
-## G-2.1 / Koşullu eski sonuç kabulü
+### Girdi bağları
 
-Rutin görevde zaman aşımı, güncel atamanın heartbeat ve devir kararlarını
-etkiler. Başlamış bir girişimin sonucu, süre dolduktan veya görev başka bir
-işçiye atandıktan sonra da kabul edilebilir. Örneğin ağ kesintisi sırasında
-ilk işçi çıktıyı üretmiş, ikinci işçi de aynı mantıksal görevi başlatmış olabilir.
-İlk geçerli kabul görevi tamamlar. Kazananı kabul noktasındaki atomik kayıt
-belirler.
+`bind_input`, G-1.2 `validate_input_binding` ile her mantıksal girdi için
+tek bir bağı sabitler. Üreticiye bağlı girdi için aynı motorun kabul ettiği
+üretici olayı ve manifesti gerekir. Başlatma ve sonuç gönderimi bütün
+bildirilen bağların sabitlenmiş bağlarla eşleşmesini gerektirir. Çalışanın
+gerçekte hangi girdi baytlarını okuduğunu doğrulamak yürütme katmanına aittir.
 
-- Motor güncel claim'i ve gerçekten başlamış girişimlerin önceki claim'lerini
-  ayrı tutar. Başlatılmadan devredilen claim'in kimliği, yeni claim'in
-  `predecessor_claim` referansında yer alır. Eski girişimin sonucu, yeni claim
-  henüz başlamamışken gelirse motor bilinen eski yürütmeye dayanarak
-  `ASSIGNED → RUNNING → COMPLETED` geçişlerini aynı işlemde uygular.
-- `bind_input` mevcut G-1.2 girdi doğrulayıcısıyla görev başına bir mantıksal
-  bağı sabitler. Üreticiye bağlı girdi için aynı motorda seçilmiş üretici sonucu
-  ve onun manifesti gerekir. Başlatma ve sonuç gönderimi, bildirilen bütün
-  bağların sabitlenmiş bağlarla eşleşmesini gerektirir. Bu kontrol mantıksal
-  bağları kapsar. Çalışanın gerçekte hangi girdiyi okuduğunu doğrulamak, çalışanın
-  yürütme ortamının sorumluluğudur.
-- `accept_result`, gönderici ve işçinin eşleşmesini, bilinen sahipliği, başarılı
-  girişim gözlemini ve `OutputManifest` içindeki görev, girişim ve sahiplik
-  referanslarını kontrol eder. Yeni kabul için her farklı çıktı hash'ine
-  karşılık gelen `ContentManifest` ve sıralı chunk baytları gerekir. Yapısal
-  eşleşme ayrı değerlendirilir ve `verify_content` gerçek baytları doğrular.
-  Eksik veya geçersiz bayt kanıtı yeni kabulü engeller. Boş çıktı paketi açıkça
-  veri çıktısı olmayan bir sonucu temsil eder.
-- İçerik doğrulaması kilit dışında yapılır. Aynı kilit altında motor iptali ve
-  mevcut sonucu yeniden kontrol eder, `ResultAcceptance` taşıyan
-  `result_accepted` olayını ve kazanan manifesti kaydeder, ardından görevi
-  `COMPLETED` yapar. `accepted_status`, `event` ve `manifest` görev için
-  kaydedilmiş kazananı gösterir. `outcome` ve `candidate_verification` sırayla
-  bu gönderimin kararını ve bayt doğrulamasını gösterir. Bir `duplicate`
-  yanıtındaki kazananın doğrulanmış olması, adayın doğrulama durumunu değiştirmez.
-  Eksik aday baytları `missing`, geçersiz baytlar `invalid`, boş paket
-  `not_required` olarak gösterilir. Yapısal kontrollerde erken ret
-  `not_checked` döner.
-- Manifest eşitliği girişim kimliği ve `output_id → content_hash` eşleşmeleriyle
-  değerlendirilir. Çıktı sırası değişse de kazananın orijinal manifesti ve kabul
-  olayı döner. Motor ilk kabulün ve `duplicate` olarak sınıflandırılan adayların
-  anahtarlarını görev kapsamında tutar. Aynı anahtar farklı girişim veya çıktı
-  eşleşmesiyle gelirse `conflict` döner. Diğer anahtarlardaki uygun adaylar
-  `duplicate` döner ve sonuç kaydı korunur.
-- `cancel_task` henüz atanmamış bir görevi de `CANCELLED` yapabilir. Sonuç
-  kabulü, iptal ve yeniden atama aynı eşzamanlılık sınırını paylaşır. İptal önce
-  kaydedilirse bekleyen sonuç reddedilir. Geçerli sonuç önce kabul edilirse
-  sonraki iptal `COMPLETED` durumunu döndürür. Terminal görevlerde yeni
-  sahiplik, başlatma ve heartbeat engellenir. `assign_initial` çağrısına
-  iletilen bir `CANCELLED` gözlemi çalışma zamanı durumunu değiştirmez.
-  Yetkili bir yerel komut veya doğrulanmış iptal kararı, yürütme bağdaştırıcısı
-  tarafından açık `cancel_task` çağrısına dönüştürülür.
+### Koşullu ve atomik sonuç kabulü
 
-Yürütme bağdaştırıcısı, `accept_result` döndükten sonra kabul olayını ve
-`get_stop_execution_ids(task_id)` listesini kullanarak yerel yürütme
-tanıtıcılarına işbirlikçi durdurma isteği iletebilir. Liste, gerçekten başlamış
-kazanmayan girişimleri içerir ve tekrar çağrıldığında aynı kimlikleri verir.
-İletim motor kilidinin dışında gerçekleşir. Bağdaştırıcı, istekleri
-`(task_id, event_id, execution_id)` ile tekilleştirebilir ve zaten bitmiş
-girişimleri atlayabilir. Bu istek mantıksal görevin terminal durumunu
-değiştirmez. Çalışan yürütücüsü, ağ iletimi ve durdurma onayı henüz bu motora
-bağlı değildir. Bağlantısız bir işçi için yerel süre ve kaynak bütçesi
-yürütme katmanının sorumluluğudur.
+`accept_result` yalnızca bilinen ve başlamış bir rutin girişimin `SUCCEEDED`
+bildirimini işler. Gönderici, işçi, görev, girişim ve sahiplik referansları
+eşleşmelidir. Süre dolduğunda veya görev yeniden atandığında eski girişim
+sonuç gönderebilir. Bir ağ kesintisinde iki işçi aynı görevi yürütebilir ve
+kabul noktasında ilk geçerli sonuç kazanır.
 
-Bellek maliyeti görev başına bir durum kaydı ve güncel claim, başlamış girişim
-başına bir geçmiş claim, girdi başına bir bağ ve tamamlanan görev başına bir
-kabul olayı ile kazanan manifestidir. Tamamlanmadan sonra görülen her benzersiz
-`duplicate` anahtarı için yalnız girişim kimliği ve çıktı kimliği/hash
-eşleşmeleri tutulur. Bu kayıt, gözlemlenen anahtar sayısıyla büyür. Motor çıktı
-baytlarını ve kaybeden manifest nesnelerini saklamaz.
+Yapısal kontroller kilit altında yapılır. `verify_content`, adayın her farklı
+çıktı hash'i için verilen `ContentManifest` ve sıralı chunk baytlarını kilit
+dışında doğrular. Eksik veya geçersiz kanıt ilk kabulü engeller. Kilit yeniden
+alındığında iptal, mevcut kabul ve ilk kabul için yapısal geçiş uygunluğu
+değerlendirilir. Motor, `ResultAcceptance` taşıyan `result_accepted` olayını,
+kazanan manifesti ve `COMPLETED` durumunu aynı işlemde kaydeder. Eski girişim
+kazanır ve yeni claim henüz başlamamışsa, bilinen eski yürütmeye dayanarak
+`ASSIGNED → RUNNING → COMPLETED` aynı atomik sınırda uygulanır.
+
+### Manifest anahtarı, parmak izi ve yanıt
+
+Manifest anahtarı `(task_id, output_manifest_id)` çiftidir. Karşılaştırma
+parmak izi `execution_id` ve sıralamadan bağımsız
+`output_id → content_hash` eşleşmelerinden oluşur. Chunk sırası, bayt
+doğrulamasında ilgili `ContentManifest` sözleşmesine tabidir.
+
+| Gönderim | `outcome` |
+| --- | --- |
+| Kazanan yok ve aday ilk kabul koşullarını sağlıyor | `accepted` |
+| Kayıtlı anahtar ve aynı parmak izi, kazananın kendi tekrarı dahil | `duplicate` |
+| Kayıtlı anahtar ve farklı girişim kimliği veya çıktı eşleşmeleri | `conflict` |
+| Kazanan var ve yapısal kontrolleri geçen aday farklı bir anahtar taşıyor | `duplicate` |
+| Yapısal kontrol, görev durumu veya ilk kabul için gerekli bayt kanıtı başarısız | `rejected` |
+
+İlk kabulün anahtarı kazananla birlikte kaydedilir. Kazanan oluştuğunda yapısal
+kontrolleri geçen farklı anahtarın ilk `duplicate` yanıtı, adayın bayt kanıtı
+eksik veya geçersiz olsa da parmak izini kaydeder. Çakışma mevcut izi değiştirmez.
+İlk kabulden önce reddedilen aday bir anahtarı ayırmaz.
+
+`accepted_status` değeri `accepted` ise `event` ve `manifest` saklanan kazananı
+gösterir. Aday yapısal kontrolden geçmeden reddedilirse bu alanlar boş kalır.
+`outcome` mevcut gönderimi, `candidate_verification` onun bayt kanıtını gösterir.
+`duplicate` ve `conflict` kazanan olayı ve orijinal manifesti değiştirmez.
+
+| `candidate_verification` | Anlamı |
+| --- | --- |
+| `not_checked` | Aday bayt kontrolünden önce reddedildi. |
+| `not_required` | Yapısal olarak geçerli paket veri çıktısı içermiyor. |
+| `missing` | En az bir çıktı için bayt kanıtı eksik. |
+| `invalid` | Kanıtın biçimi, manifesti veya baytları geçersiz. |
+| `verified` | Adayın bütün farklı çıktı içerikleri bayt düzeyinde doğrulandı. |
+
+### İptal ve kaybeden girişimler
+
+`cancel_task` atanmamış bir rutin görevi de iptal edebilir. Bağdaştırıcı,
+yetkili yerel komutu veya doğrulanmış iptal kararını bu işleme yönlendirir.
+`assign_initial` üzerinden gelen `CANCELLED` gözlemi görev durumunu
+değiştirmez. İptal, kabul ve devir aynı motor kilidini paylaşır. İptal önce
+kaydedilirse sonuç reddedilir. Kabul önce kaydedilirse sonraki iptal
+`COMPLETED` döndürür. Terminal görevlerde yeni sahiplik, başlatma ve
+heartbeat engellenir.
+
+`get_stop_execution_ids(task_id)` kabulden önce boş döner. Kabulden sonra
+yalnız başlamış ve kazanmamış girişimlerin kimliklerini kararlı bir liste
+olarak verir. Bağdaştırıcı bu listeyi kabul olayıyla birlikte motor kilidinin
+dışında kullanabilir. İşbirlikçi durdurma isteği
+`(task_id, event_id, execution_id)` ile tekilleştirilebilir. Gerçek işçi
+durdurma, ağ iletimi ve onay mekanizması bağdaştırıcıya aittir. Bağlantısız
+işçilerin yerel süre ve kaynak bütçesi yürütme katmanında yönetilir.
+
+### Bellek ve mimari sınırlar
+
+Motor görev başına durum, güncel claim ve sabit girdi bağlarını tutar.
+Geçmişte yalnız başlamış girişimlerin claim'leri saklanır. Tamamlanan her görev
+için bir kabul olayı ve kazanan manifest tutulur. Her benzersiz
+`duplicate` anahtarının maliyeti anahtarın yanı sıra girişim kimliği ve çıktı
+kimliği/hash eşleşmeleridir. Kayıt maliyeti bu anahtarlarla büyür. Motor
+çıktı baytlarını ve kaybeden manifest nesnelerini saklamaz.
 
 Tekilleştirme tek mantıksal kabul noktası ve motorun süreç ömrüyle sınırlıdır.
-Dağıtık uzlaştırma, δ-CRDT, Canonical JSON ve kayıt özeti G-3.1 kapsamındadır.
-Quorum ve kritik fencing G-2.2 kapsamındadır. `sender_node_id` çağıranın taşıma
-veya yerel bağlamdan sağladığı kimliktir. Olay bildiricisi motorun
-`issuer_node_id` ayarından gelir. Bu sınırlar G-5'te doğrulanmış kimliğin
-kullanılmasına izin verir. Kalıcı kayıt ve küresel tam bir kez kabul garantisi
-eklenmemiştir.
+Kalıcı kayıt ve küresel tam bir kez kabul bu sözleşmenin kapsamı dışındadır.
+Quorum ve kritik fencing G-2.2'ye, dağıtık uzlaştırma, δ-CRDT, Canonical JSON
+ve kayıt özeti G-3.1'e aittir. G-2.1 parmak izi süreç içi bir eşitlik
+karşılaştırmasıdır. `sender_node_id` çağıranın taşıma veya yerel bağlamdan
+sağladığı kimlik, `issuer_node_id` kabul olayını üreten motorun kimliğidir.
+Bu kimliklerin kriptografik doğrulaması ve PQC G-5 kapsamındadır.
 
 ## Testler
 
