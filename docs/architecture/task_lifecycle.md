@@ -118,12 +118,66 @@ tekrarlanan istek, eski `CREATED` durumuyla gelse bile mevcut kaydı döndürür
 Bu güvence motor örneğinin ömrüyle sınırlıdır. Kritik görevler sahiplik
 verilmeden çağıranın bildirdiği durumda kalır.
 
+## G-2.1 / Koşullu eski sonuç kabulü
+
+Rutin görevde zaman aşımı, güncel atamanın heartbeat ve devir kararlarını
+etkiler. Başlamış bir girişimin sonucu, süre dolduktan veya görev başka bir
+işçiye atandıktan sonra da kabul edilebilir. Örneğin ağ kesintisi sırasında
+ilk işçi çıktıyı üretmiş, ikinci işçi de aynı mantıksal görevi başlatmış olabilir.
+İlk geçerli kabul görevi tamamlar. Kazananı kabul noktasındaki atomik kayıt
+belirler.
+
+- Motor görev başına güncel claim'i ve önceki claim'leri ayrı tutar. Başlayan
+  girişimin kimliği kendi claim'inde bulunur. Yalnızca atanmış bir claim sonuç
+  gönderemez. Eski girişimin sonucu, yeni claim henüz başlamamışken gelirse
+  motor bilinen eski yürütmeye dayanarak `ASSIGNED → RUNNING → COMPLETED`
+  geçişlerini aynı işlemde uygular. Yeni claim başlatılmaz.
+- `bind_input` mevcut G-1.2 girdi doğrulayıcısıyla görev başına bir mantıksal
+  bağı sabitler. Üreticiye bağlı girdi için aynı motorda seçilmiş üretici sonucu
+  ve onun manifesti gerekir. Başlatma ve sonuç gönderimi, bildirilen bütün
+  bağların sabitlenmiş bağlarla eşleşmesini gerektirir. Bu kontrol mantıksal
+  bağları kapsar. Çalışanın gerçekte hangi girdiyi okuduğunu doğrulamak, çalışanın
+  yürütme ortamının sorumluluğudur.
+- `accept_result`, gönderici ve işçinin eşleşmesini, bilinen sahipliği, başarılı
+  girişim gözlemini ve `OutputManifest` içindeki görev, girişim ve sahiplik
+  referanslarını kontrol eder. Yeni kabul için her farklı çıktı hash'ine
+  karşılık gelen `ContentManifest` ve sıralı chunk baytları gerekir. Yapısal
+  eşleşme ayrı değerlendirilir ve `verify_content` gerçek baytları doğrular.
+  Eksik veya geçersiz bayt kanıtı yeni kabulü engeller. Boş çıktı paketi açıkça
+  veri çıktısı olmayan bir sonucu temsil eder.
+- İçerik doğrulaması kilit dışında yapılır. Aynı kilit altında motor iptali ve
+  mevcut sonucu yeniden kontrol eder, `ResultAcceptance` taşıyan
+  `result_accepted` olayını ve kazanan manifesti kaydeder, ardından görevi
+  `COMPLETED` yapar. Aynı kabul edilmiş manifestin tekrarı aynı kararı döndürür.
+  Kabul edilmiş `(task_id, output_manifest_id)` anahtarı farklı bir manifestle
+  gelirse sonuç `conflict` olur. Diğer uygun girişimler `duplicate` alır ve
+  kazanan kayıt korunur.
+- `cancel_task` henüz atanmamış bir görevi de `CANCELLED` yapabilir. Sonuç
+  kabulü, iptal ve yeniden atama aynı eşzamanlılık sınırını paylaşır. İptal önce
+  kaydedilirse bekleyen sonuç reddedilir. Geçerli sonuç önce kabul edilirse
+  sonraki iptal `COMPLETED` durumunu döndürür. Terminal görevlerde yeni
+  sahiplik, başlatma ve heartbeat engellenir.
+
+Bellek maliyeti görev başına bir durum kaydı, sahiplik başına bir claim, girdi
+başına bir mantıksal bağ ve tamamlanan görev başına bir kabul olayı ile bir
+çıktı manifestidir. Bağlar girişim başına kopyalanmaz. Motor doğrulanan çıktı
+baytlarını ve kaybeden manifestleri saklamaz.
+
+Tekilleştirme tek mantıksal kabul noktası ve motorun süreç ömrüyle sınırlıdır.
+Dağıtık uzlaştırma, δ-CRDT, Canonical JSON ve kayıt özeti G-3.1 kapsamındadır.
+Quorum ve kritik fencing G-2.2 kapsamındadır. `sender_node_id` çağıranın taşıma
+veya yerel bağlamdan sağladığı kimliktir. Olay bildiricisi motorun
+`issuer_node_id` ayarından gelir. Bu sınırlar G-5'te doğrulanmış kimliğin
+kullanılmasına izin verir. Kalıcı kayıt ve küresel tam bir kez kabul garantisi
+eklenmemiştir.
+
 ## Testler
 
 Repo kökünden:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/models/test_task_lifecycle.py -q -p no:cacheprovider
+.\.venv\Scripts\python.exe -m pytest tests/test_routine_assignment.py -q -p no:cacheprovider
 .\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider
 ```
 
