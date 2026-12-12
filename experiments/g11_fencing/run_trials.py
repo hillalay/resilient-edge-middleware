@@ -1,5 +1,9 @@
 """Yerel mod: sink + işçi süreçleri; ağ kopması 'gate' dosyasıyla taklit edilir. Docker modu için run_docker.sh."""
 import argparse, csv, json, os, statistics, subprocess, sys, tempfile, time, socket
+from copy import deepcopy
+from datetime import datetime
+from pathlib import Path
+
 from common import envelope, now_ms, post
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -53,6 +57,70 @@ def s5_nonmono(c, i):
     r = c.decide(t, "B", 3, ["v1", "v2"], "transfer_ownership", prev=f"a-{t}-1")
     return r == (409, "non_monotonic_token"), {}
 
+def _validate_s6_renewal(message, schemas):
+    from jsonschema import Draft202012Validator, FormatChecker
+    from referencing import Registry, Resource
+
+    common_schema = json.loads((schemas / "v1/common.schema.json").read_text(encoding="utf-8"))
+    registry = Registry().with_resource(common_schema["$id"], Resource.from_contents(common_schema))
+    formats = FormatChecker()
+
+    @formats.checks("date-time", raises=ValueError)
+    def check_date_time(value):
+        return not isinstance(value, str) or datetime.fromisoformat(value).tzinfo is not None
+
+    for schema_path, instance in (
+        ("message_envelope.schema.json", message),
+        ("v1/authority.schema.json", message["payload"]),
+    ):
+        schema = json.loads((schemas / schema_path).read_text(encoding="utf-8"))
+        validator = Draft202012Validator(schema, registry=registry, format_checker=formats)
+        error = next(validator.iter_errors(instance), None)
+        if error is not None:
+            raise ValueError(f"{schema_path}: {error.message}")
+
+
+def s6_unsupported_event(c, i):
+    task = f"s6-{i}"
+    grant = c.decide(task, "A", 1, ["v1", "v2"])
+    if grant != (200, "granted"):
+        return False, {"error": f"S6 initial ownership grant failed: {grant!r}"}
+
+    schemas = Path(HERE).parents[1] / "schemas"
+    issuer = "v1"
+    issued_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    try:
+        examples = json.loads((schemas / "v1/examples/authority.json").read_text(encoding="utf-8"))
+        event = deepcopy(examples["lease_renewal"])
+        event.update(event_id=f"e-{task}-r", task_id=task, issuer_node_id=issuer, issued_at=issued_at)
+        lease = event["payload"]
+        lease.update(
+            lease_id=f"lease-{task}-2",
+            predecessor_lease_id=f"lease-{task}-1",
+            issuer_node_id=issuer,
+            issued_at=issued_at,
+        )
+        lease["ownership_ref"].update(task_id=task, authorization_id=f"a-{task}-1")
+        message = envelope("authority.event", issuer, event)
+        _validate_s6_renewal(message, schemas)
+    except Exception as exc:
+        error = f"S6 renewal could not be prepared and validated: {exc}"
+        print(error, file=sys.stderr)
+        return False, {"error": error}
+
+    code, body = post(c.sink, message)
+    response = code, body["decision"]
+    if response != (422, "unsupported_event_type"):
+        return False, {"error": f"S6 unexpected renewal response: {response!r}"}
+
+    operations = [
+        (output["msg"], output["code"], output["decision"])
+        for output in outs(c.worker("A", task, token=1, dur=0))
+    ]
+    if operations != [("effect.apply", 200, "ok"), ("result.submit", 200, "accepted")]:
+        return False, {"error": f"S6 existing owner operations failed: {operations!r}"}
+    return True, {}
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("-n", type=int, default=30); ap.add_argument("--out", default="results")
     ap.add_argument("--schema", default=os.path.join(HERE, "..", "..", "schemas", "message_envelope.schema.json"))
@@ -62,7 +130,8 @@ if __name__ == "__main__":
     sink = subprocess.Popen([sys.executable, os.path.join(HERE, "sink.py"), "--port", str(port), "--log", log], stdout=subprocess.DEVNULL)
     time.sleep(0.7); c = Ctx(f"http://127.0.0.1:{port}"); gate = os.path.join(tempfile.gettempdir(), "gateA")
     sc = {"s1_routine_duplicate": s1_routine_dup, "s2_stale_after_transfer": lambda c, i: s2_stale(c, i, gate),
-          "s3_no_quorum": s3_no_quorum, "s4_forged_owner_or_token": s4_forged, "s5_non_monotonic_token": s5_nonmono}
+          "s3_no_quorum": s3_no_quorum, "s4_forged_owner_or_token": s4_forged, "s5_non_monotonic_token": s5_nonmono,
+          "s6_unsupported_event_type": s6_unsupported_event}
     rows = []
     try:
         for name, fn in sc.items():

@@ -1,5 +1,5 @@
 """Ortak yardımcılar: mesaj zarfı (v1.0) oluşturma ve HTTP/JSON gönderimi (yalnız standart kütüphane)."""
-import json, os, time, urllib.error, urllib.request, uuid
+import json, os, sys, time, urllib.error, urllib.request, uuid
 
 def now_ms() -> int:
     return int(time.time() * 1000)
@@ -21,7 +21,11 @@ def _check(body):
     if not path:
         return
     if _validator is None:
-        import jsonschema
+        try:
+            import jsonschema
+        except ImportError:
+            print("UYARI: jsonschema kurulu değil, zarf doğrulaması atlandı (pip install jsonschema)", file=sys.stderr)
+            os.environ.pop("ENVELOPE_SCHEMA", None); return
         _validator = jsonschema.Draft202012Validator(json.load(open(path, encoding="utf8")))
     _validator.validate(body)
 
