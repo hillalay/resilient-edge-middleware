@@ -57,11 +57,12 @@ Kurallar:
    (`task_id`, `owner_node_id`, `membership_configuration_id`, `fencing_token`, `scope`) eşleştirir. Uyuşmazlık reddedilir.
 3. **Kritik devir:** `fencing_token` bir öncekinden tam **+1**, `predecessor_authorization` mevcut yetkiyi göstermeli.
 4. **İki seviyeli denetim:** hem `result.submit` (sonuç kabul noktası) hem `effect.apply` (kritik yan etkiyi uygulayan kaynak) token'ı denetler.
-5. **Reddetme kodları:** `409 stale_token` (eski), `409 unknown_future_token` (kaynağın bilmediği yeni), `403 wrong_owner`, `403 no_quorum`,
+5. **Desteklenen olaylar (ön deney):** alıcı yalnızca `ownership_granted` ve `ownership_transferred` işler. Diğer `event_type` değerleri (ör. kritik `lease_renewed`) `422 unsupported_event_type` ile açıkça reddedilir. Lease yenileme kuralı G-2.2 ile tanımlanacak.
+6. **Reddetme kodları:** `409 stale_token` (eski), `409 unknown_future_token` (kaynağın bilmediği yeni), `403 wrong_owner`, `403 no_quorum`,
    `409 non_monotonic_token`, `403 no_authority`.
-6. **Lease güvence değildir:** süre dolunca işçi kendini durdurmaya çalışır, ama güvenlik zamandan değil token denetiminden gelir.
+7. **Lease güvence değildir:** süre dolunca işçi kendini durdurmaya çalışır, ama güvenlik zamandan değil token denetiminden gelir.
    Saat sapması ve yenileme kuralları G-2.2'nin açık kararıdır.
-7. **Quorum yoksa** yeni kritik verme/devir bekler. Manuel onay quorum yerine geçmez.
+8. **Quorum yoksa** yeni kritik verme/devir bekler. Manuel onay quorum yerine geçmez.
 
 ```mermaid
 sequenceDiagram
@@ -79,8 +80,8 @@ sequenceDiagram
 
 ## 4. Ön deneyin kapsamı
 
-`experiments/g11_fencing/` — 5 senaryo × 30 tekrar yerel modda tamamlandı (S1 rutin duplicate, S2 devir sonrası eski token, S3 yetersiz oy,
-S4 yanlış sahip/gelecek token, S5 monoton olmayan token). 150 denemenin tümü beklenen kararı verdi. S2'de devir kararından yeni sahibin sonucunun
+`experiments/g11_fencing/` — 6 senaryo × 30 tekrar yerel modda tamamlandı (S1 rutin duplicate, S2 devir sonrası eski token, S3 yetersiz oy,
+S4 yanlış sahip/gelecek token, S5 monoton olmayan token, S6 desteklenmeyen olay türü). 180 denemenin tümü beklenen kararı verdi. S2'de devir kararından yeni sahibin sonucunun
 kabulüne kadar medyan 151 ms (max 184 ms) ölçüldü. Bu değer süreç başlatma gecikmesini içerir, performans bulgusu sayılmaz. Docker sürümü
 (`run_docker.sh`) yazıldı, çalıştırılıp doğrulanmadı.
 
