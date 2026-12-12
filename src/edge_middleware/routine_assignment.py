@@ -17,6 +17,7 @@ from edge_middleware.models.ownership import RoutineClaimRef, RoutineOwnershipCl
 from edge_middleware.models.task_definition import TaskDefinition
 from edge_middleware.models.task_io import (
     InputBinding,
+    OutputEntry,
     OutputManifest,
     validate_input_binding,
     validate_output_acceptance,
@@ -25,6 +26,9 @@ from edge_middleware.models.task_io import (
 )
 from edge_middleware.models.task_lifecycle import TaskStatus, TransitionIntent, is_valid_transition
 from edge_middleware.models.task_policy import TaskSecurityClass, TaskTransferability
+
+type _ManifestIdentity = tuple[str, tuple[OutputEntry, ...]]
+type ContentVerification = Literal["not_checked", "not_required", "missing", "invalid", "verified"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,12 +45,23 @@ class LocalBid:
 
 @dataclass(frozen=True, slots=True)
 class RoutineResultDecision:
-    """Outcome of submission and, if applicable, the task's accepted result."""
+    """Candidate outcome and evidence, plus the recorded winner when applicable."""
 
     outcome: Literal["accepted", "duplicate", "conflict", "rejected"]
     reason: str | None = None
     event: AuthorityEvent | None = None
     manifest: OutputManifest | None = None
+    candidate_verification: ContentVerification = "not_checked"
+
+    @property
+    def accepted_status(self) -> Literal["accepted"] | None:
+        return "accepted" if self.event is not None else None
+
+
+@dataclass(slots=True)
+class _AcceptedResult:
+    decision: RoutineResultDecision
+    manifest_identities: dict[str, _ManifestIdentity]
 
 
 @dataclass(slots=True)
@@ -57,7 +72,7 @@ class _RoutineTask:
     expires_at: float = 0.0
     previous_claims: dict[str, RoutineOwnershipClaim] = field(default_factory=dict)
     bindings: dict[str, InputBinding] = field(default_factory=dict)
-    accepted: RoutineResultDecision | None = None
+    accepted: _AcceptedResult | None = None
 
     @property
     def claim_ref(self) -> RoutineClaimRef | None:
@@ -67,9 +82,9 @@ class _RoutineTask:
         return RoutineClaimRef(claim.task_id, claim.owner_node_id, claim.claim_id)
 
     def retire_claim(self) -> None:
-        if self.claim is not None:
+        if self.claim is not None and self.claim.execution_id is not None:
             self.previous_claims[self.claim.claim_id] = self.claim
-            self.claim = None
+        self.claim = None
 
     def matches_bindings(self, bindings: Sequence[InputBinding]) -> bool:
         if not isinstance(bindings, Sequence) or isinstance(bindings, (str, bytes, bytearray, memoryview)):
@@ -113,13 +128,11 @@ class RoutineAssignmentEngine:
             record = self._tasks.get(task.task_id)
             if record is not None and record.status in (TaskStatus.CANCELLED, TaskStatus.COMPLETED):
                 return record.status, None
-            if current_status is TaskStatus.CANCELLED:
-                return self._cancel_locked(task), None
             can_assign = is_valid_transition(current_status, TaskStatus.ASSIGNED)
             if record is not None:
                 if record.task != task:
                     return record.status, None
-                if current_status is TaskStatus.COMPLETED:
+                if current_status in (TaskStatus.CANCELLED, TaskStatus.COMPLETED):
                     return record.status, None
                 if record.claim is not None and (can_assign or current_status is TaskStatus.ASSIGNED):
                     return record.status, record.claim
@@ -217,6 +230,21 @@ class RoutineAssignmentEngine:
             record = self._tasks.get(task_id)
             return record.status if record is not None else None
 
+    def get_stop_execution_ids(self, task_id: str) -> tuple[str, ...]:
+        """Snapshot losing attempts after acceptance for the local execution layer."""
+        with self._lock:
+            record = self._tasks.get(task_id)
+            if record is None or record.accepted is None:
+                return ()
+            manifest = record.accepted.decision.manifest
+            assert manifest is not None
+            winner = manifest.execution_id
+            return tuple(
+                claim.execution_id
+                for claim in record.previous_claims.values()
+                if claim.execution_id is not None and claim.execution_id != winner
+            )
+
     def cancel_task(self, task: TaskDefinition) -> TaskStatus | None:
         """Record a routine cancellation, including before the first assignment."""
         if task.security_class is not TaskSecurityClass.ROUTINE:
@@ -259,7 +287,7 @@ class RoutineAssignmentEngine:
                 producer = self._tasks.get(requirement.producer_output.producer_task_id)
                 if producer is None or producer.accepted is None:
                     raise ValueError("input producer has no accepted result in this engine")
-                producer_result = producer.accepted
+                producer_result = producer.accepted.decision
             validate_input_binding(
                 task,
                 binding,
@@ -316,28 +344,33 @@ class RoutineAssignmentEngine:
                 return RoutineResultDecision("rejected", "execution_not_succeeded")
             if not record.matches_bindings(input_bindings):
                 return RoutineResultDecision("rejected", "input_bindings_mismatch")
-            settled = self._settled_result(record, manifest)
-            if settled is not None and (settled.outcome != "accepted" or output_content is None):
-                return settled
 
-        content_error = self._verify_output_content(manifest, output_content)
+        manifest_id = manifest.output_manifest_id
+        identity = (
+            manifest.execution_id,
+            tuple(sorted(manifest.outputs, key=lambda entry: entry.output_id)),
+        )
+        verification, content_error = self._verify_output_content(manifest, output_content)
         with self._lock:
-            settled = self._settled_result(record, manifest)
-            if settled is not None and settled.outcome != "accepted":
-                return settled
+            if record.status is TaskStatus.CANCELLED:
+                return RoutineResultDecision("rejected", "task_cancelled", candidate_verification=verification)
+            accepted = record.accepted
+            if accepted is not None:
+                return self._decide_after_acceptance(
+                    accepted, manifest_id, identity, verification, content_error,
+                    evidence_supplied=output_content is not None,
+                )
             if content_error is not None:
-                if settled is not None and output_content is None:
-                    return settled
-                return RoutineResultDecision("rejected", content_error)
-            if settled is not None:
-                return settled
+                return RoutineResultDecision("rejected", content_error, candidate_verification=verification)
 
             status = record.status
             # A prior attempt already ran even if the current replacement hasn't started.
             if status is TaskStatus.ASSIGNED and is_valid_transition(status, TaskStatus.RUNNING):
                 status = TaskStatus.RUNNING
             if not is_valid_transition(status, TaskStatus.COMPLETED):
-                return RoutineResultDecision("rejected", "invalid_result_transition")
+                return RoutineResultDecision(
+                    "rejected", "invalid_result_transition", candidate_verification=verification
+                )
 
             event = AuthorityEvent(
                 event_id=str(uuid4()),
@@ -349,45 +382,63 @@ class RoutineAssignmentEngine:
                 payload=ResultAcceptance(manifest.execution_id, manifest.output_manifest_id, reference),
             )
             validate_output_acceptance(manifest, event)
-            accepted = RoutineResultDecision("accepted", event=event, manifest=manifest)
+            accepted = RoutineResultDecision(
+                "accepted", event=event, manifest=manifest, candidate_verification=verification
+            )
             record.retire_claim()
-            record.accepted = accepted
+            record.accepted = _AcceptedResult(accepted, {manifest_id: identity})
             record.status = TaskStatus.COMPLETED
             return accepted
 
     @staticmethod
-    def _settled_result(record: _RoutineTask, manifest: OutputManifest) -> RoutineResultDecision | None:
-        if record.status is TaskStatus.CANCELLED:
-            return RoutineResultDecision("rejected", "task_cancelled")
-        accepted = record.accepted
-        if accepted is None:
-            return None
-        if manifest == accepted.manifest:
-            return accepted
-        if accepted.manifest is not None and manifest.manifest_key == accepted.manifest.manifest_key:
-            return RoutineResultDecision("conflict", "manifest_conflict")
-        return RoutineResultDecision("duplicate", event=accepted.event, manifest=accepted.manifest)
+    def _decide_after_acceptance(
+        result: _AcceptedResult,
+        manifest_id: str,
+        identity: _ManifestIdentity,
+        verification: ContentVerification,
+        content_error: str | None,
+        *,
+        evidence_supplied: bool,
+    ) -> RoutineResultDecision:
+        accepted = result.decision
+        if result.manifest_identities.setdefault(manifest_id, identity) != identity:
+            return replace(
+                accepted, outcome="conflict", reason="manifest_conflict", candidate_verification=verification
+            )
+        if accepted.manifest is not None and manifest_id == accepted.manifest.output_manifest_id:
+            if content_error is not None and evidence_supplied:
+                return replace(
+                    accepted, outcome="rejected", reason=content_error, candidate_verification=verification
+                )
+            if verification == accepted.candidate_verification:
+                return accepted
+            return replace(accepted, candidate_verification=verification)
+        return replace(
+            accepted, outcome="duplicate", reason=content_error, candidate_verification=verification
+        )
 
     @staticmethod
     def _verify_output_content(
         manifest: OutputManifest,
         output_content: Mapping[str, tuple[ContentManifest, Sequence[bytes]]] | None,
-    ) -> str | None:
+    ) -> tuple[ContentVerification, str | None]:
+        if not manifest.outputs:
+            return "not_required", None
         if output_content is not None and not isinstance(output_content, Mapping):
-            return "output_content_invalid"
+            return "invalid", "output_content_invalid"
         for content_hash in {entry.content_hash for entry in manifest.outputs}:
             content = output_content.get(content_hash) if output_content is not None else None
             if content is None:
-                return "output_content_missing"
+                return "missing", "output_content_missing"
             try:
                 content_manifest, chunks = content
                 if type(content_manifest) is not ContentManifest or content_manifest.content_hash != content_hash:
-                    return "output_content_manifest_mismatch"
+                    return "invalid", "output_content_manifest_mismatch"
                 if not verify_content(content_manifest, chunks):
-                    return "output_content_invalid"
+                    return "invalid", "output_content_invalid"
             except (TypeError, ValueError):
-                return "output_content_invalid"
-        return None
+                return "invalid", "output_content_invalid"
+        return "verified", None
 
     def _assign_locked(
         self, record: _RoutineTask, worker_id: str

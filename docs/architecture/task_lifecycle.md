@@ -127,11 +127,11 @@ ilk işçi çıktıyı üretmiş, ikinci işçi de aynı mantıksal görevi baş
 İlk geçerli kabul görevi tamamlar. Kazananı kabul noktasındaki atomik kayıt
 belirler.
 
-- Motor görev başına güncel claim'i ve önceki claim'leri ayrı tutar. Başlayan
-  girişimin kimliği kendi claim'inde bulunur. Yalnızca atanmış bir claim sonuç
-  gönderemez. Eski girişimin sonucu, yeni claim henüz başlamamışken gelirse
-  motor bilinen eski yürütmeye dayanarak `ASSIGNED → RUNNING → COMPLETED`
-  geçişlerini aynı işlemde uygular. Yeni claim başlatılmaz.
+- Motor güncel claim'i ve gerçekten başlamış girişimlerin önceki claim'lerini
+  ayrı tutar. Başlatılmadan devredilen claim'in kimliği, yeni claim'in
+  `predecessor_claim` referansında yer alır. Eski girişimin sonucu, yeni claim
+  henüz başlamamışken gelirse motor bilinen eski yürütmeye dayanarak
+  `ASSIGNED → RUNNING → COMPLETED` geçişlerini aynı işlemde uygular.
 - `bind_input` mevcut G-1.2 girdi doğrulayıcısıyla görev başına bir mantıksal
   bağı sabitler. Üreticiye bağlı girdi için aynı motorda seçilmiş üretici sonucu
   ve onun manifesti gerekir. Başlatma ve sonuç gönderimi, bildirilen bütün
@@ -148,20 +148,45 @@ belirler.
 - İçerik doğrulaması kilit dışında yapılır. Aynı kilit altında motor iptali ve
   mevcut sonucu yeniden kontrol eder, `ResultAcceptance` taşıyan
   `result_accepted` olayını ve kazanan manifesti kaydeder, ardından görevi
-  `COMPLETED` yapar. Aynı kabul edilmiş manifestin tekrarı aynı kararı döndürür.
-  Kabul edilmiş `(task_id, output_manifest_id)` anahtarı farklı bir manifestle
-  gelirse sonuç `conflict` olur. Diğer uygun girişimler `duplicate` alır ve
-  kazanan kayıt korunur.
+  `COMPLETED` yapar. `accepted_status`, `event` ve `manifest` görev için
+  kaydedilmiş kazananı gösterir. `outcome` ve `candidate_verification` sırayla
+  bu gönderimin kararını ve bayt doğrulamasını gösterir. Bir `duplicate`
+  yanıtındaki kazananın doğrulanmış olması, adayın doğrulama durumunu değiştirmez.
+  Eksik aday baytları `missing`, geçersiz baytlar `invalid`, boş paket
+  `not_required` olarak gösterilir. Yapısal kontrollerde erken ret
+  `not_checked` döner.
+- Manifest eşitliği girişim kimliği ve `output_id → content_hash` eşleşmeleriyle
+  değerlendirilir. Çıktı sırası değişse de kazananın orijinal manifesti ve kabul
+  olayı döner. Motor ilk kabulün ve `duplicate` olarak sınıflandırılan adayların
+  anahtarlarını görev kapsamında tutar. Aynı anahtar farklı girişim veya çıktı
+  eşleşmesiyle gelirse `conflict` döner. Diğer anahtarlardaki uygun adaylar
+  `duplicate` döner ve sonuç kaydı korunur.
 - `cancel_task` henüz atanmamış bir görevi de `CANCELLED` yapabilir. Sonuç
   kabulü, iptal ve yeniden atama aynı eşzamanlılık sınırını paylaşır. İptal önce
   kaydedilirse bekleyen sonuç reddedilir. Geçerli sonuç önce kabul edilirse
   sonraki iptal `COMPLETED` durumunu döndürür. Terminal görevlerde yeni
-  sahiplik, başlatma ve heartbeat engellenir.
+  sahiplik, başlatma ve heartbeat engellenir. `assign_initial` çağrısına
+  iletilen bir `CANCELLED` gözlemi çalışma zamanı durumunu değiştirmez.
+  Yetkili bir yerel komut veya doğrulanmış iptal kararı, yürütme bağdaştırıcısı
+  tarafından açık `cancel_task` çağrısına dönüştürülür.
 
-Bellek maliyeti görev başına bir durum kaydı, sahiplik başına bir claim, girdi
-başına bir mantıksal bağ ve tamamlanan görev başına bir kabul olayı ile bir
-çıktı manifestidir. Bağlar girişim başına kopyalanmaz. Motor doğrulanan çıktı
-baytlarını ve kaybeden manifestleri saklamaz.
+Yürütme bağdaştırıcısı, `accept_result` döndükten sonra kabul olayını ve
+`get_stop_execution_ids(task_id)` listesini kullanarak yerel yürütme
+tanıtıcılarına işbirlikçi durdurma isteği iletebilir. Liste, gerçekten başlamış
+kazanmayan girişimleri içerir ve tekrar çağrıldığında aynı kimlikleri verir.
+İletim motor kilidinin dışında gerçekleşir. Bağdaştırıcı, istekleri
+`(task_id, event_id, execution_id)` ile tekilleştirebilir ve zaten bitmiş
+girişimleri atlayabilir. Bu istek mantıksal görevin terminal durumunu
+değiştirmez. Çalışan yürütücüsü, ağ iletimi ve durdurma onayı henüz bu motora
+bağlı değildir. Bağlantısız bir işçi için yerel süre ve kaynak bütçesi
+yürütme katmanının sorumluluğudur.
+
+Bellek maliyeti görev başına bir durum kaydı ve güncel claim, başlamış girişim
+başına bir geçmiş claim, girdi başına bir bağ ve tamamlanan görev başına bir
+kabul olayı ile kazanan manifestidir. Tamamlanmadan sonra görülen her benzersiz
+`duplicate` anahtarı için yalnız girişim kimliği ve çıktı kimliği/hash
+eşleşmeleri tutulur. Bu kayıt, gözlemlenen anahtar sayısıyla büyür. Motor çıktı
+baytlarını ve kaybeden manifest nesnelerini saklamaz.
 
 Tekilleştirme tek mantıksal kabul noktası ve motorun süreç ömrüyle sınırlıdır.
 Dağıtık uzlaştırma, δ-CRDT, Canonical JSON ve kayıt özeti G-3.1 kapsamındadır.
