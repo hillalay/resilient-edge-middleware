@@ -17,4 +17,5 @@ Sınırlar (rapora aynen yazılmalı): yerel modda ağ kopması dosya ile taklit
 değil sabit bekleme; quorum kararı gerçek bir konsensüs protokolü değil, oy listesi doğrulamasıdır (G-2.2 kapsamı);
 imza yok (G-5.x); tek sink süreci; ölçekten ve gerçek ağ koşullarından genelleme yapılamaz.
 `ENVELOPE_SCHEMA` ortam değişkeni (run_trials.py varsayılan olarak ayarlar) tüm zarfları `schemas/message_envelope.schema.json`
-ile doğrular. Bağımlılık: yalnız standart kütüphane; şema doğrulaması için isteğe bağlı `jsonschema`.
+ile doğrular. S6, zarf ve yetki/lease şemalarını doğrulamak için `requirements-dev.txt` içindeki `jsonschema` paketini gerektirir.
+Doğrulama yapılamadığında S6 başarısız olur. Diğer senaryolarda şema doğrulaması isteğe bağlıdır.
