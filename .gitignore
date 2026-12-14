@@ -6,3 +6,14 @@ venv/
 .coverage
 htmlcov/
 .env
+.mypy_cache/
+.ruff_cache/
+.coverage.*
+coverage.xml
+coverage.json
+reports/
+.DS_Store
+data/
+results/
+*.tar.gz
+*.zip
