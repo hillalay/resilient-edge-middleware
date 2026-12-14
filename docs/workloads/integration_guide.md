@@ -72,9 +72,9 @@ Paneldeki gerçek bağımlı görevlerle eşleştirme:
 
 | Görev | G-1.3 girdisi | Ekip üyesinde kalan iş |
 | --- | --- | --- |
-| G-1.3a / Sıla | g13.v1 şeması, yedi örnek, trace_summary ve ölçüm kanıtı | İş yükü schema/veri kalitesi çapraz incelemesi. |
+| G-1.3a / Sıla | G-1.3 iş yükü şeması (`g13.v1`), yedi örnek, trace_summary ve ölçüm kanıtı | İş yükü schema/veri kalitesi çapraz incelemesi. |
 | G-1.4a / Hilal | pilot_methodology, aynı plan hash'leri, birimler ve önceden dondurulmuş fallback | Algoritma karşılaştırma varsayımlarının mimari/veri sözleşmesi incelemesi. |
-| G-1.5 / Sıla | g13.trace.v1 aday dataset, manifest, JSONL kayıtları, dışlama nedenleri, kaynak ve dosya SHA-256'ları | Bağımsız veri kalite kapısı ve sürümlü validated dataset onayı. |
+| G-1.5 / Sıla | G-1.3 dataset adayı (`g13.trace.v1`), manifest, JSONL kayıtları, dışlama nedenleri, kaynak ve dosya SHA-256'ları | Bağımsız veri kalite kapısı ve sürümlü validated dataset onayı. |
 | G-1.5b / Hilal | Ortak TaskDefinition/ResourceRequirements export'u ve izole RoutineAssignmentEngine kanıtı | Domain/task-state veri kurallarının kabul testleri. |
 
 Sürümlü dataset adayını hazırlamak için:

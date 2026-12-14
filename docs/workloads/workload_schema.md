@@ -1,4 +1,6 @@
-# İş yükü sözleşmesi: g13.v1
+# G-1.3 iş yükü sözleşmesi
+
+Şema sürümü: `g13.v1`.
 
 Şema: `schemas/workloads/g13.schema.json`. Örnekler: `examples/workloads/`.
 Plan zarfı `schema_version`, `workload_id`, `seed`, `source`, `config`, `tasks`

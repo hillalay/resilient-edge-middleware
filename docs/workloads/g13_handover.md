@@ -151,7 +151,8 @@ hazır küçük kanıtlar evidence/ içindedir.
 
 ## 11. Sıla ve Hilal'e teslim
 
-Sıla: `schemas/workloads/trace-task.g13.schema.json`, g13.trace.v1 dataset
+Sıla: `schemas/workloads/trace-task.g13.schema.json`, G-1.3 dataset
+adayı (`g13.trace.v1`)
 adayı (tasks.jsonl, jobs.jsonl, cleaning_decisions.json, manifest.json),
 evidence/dataset_candidate_manifest.json ve trace/DoD kanıtları.
 `quality_gate_approved=false`; G-1.5 onayı henüz yoktur.
@@ -189,7 +190,7 @@ sonra önerilir. #4 bağımsızdır; #5 sahibi statik tanılarını gidermelidir
 
 G-1.3 başlığı: `feat(workloads): add reproducible Alibaba/WfBench pipeline and quota-verified pilot`.
 
-> G13 ön prototipini kopyalamadan, Alibaba v2018 tam job örneklemesi ve mevcut
+> G-1.3 ön prototipini kopyalamadan, Alibaba v2018 tam job örneklemesi ve mevcut
 > domain modellerine adapter ile tekrarlanabilir iş yükü hattı ekler. Gerçek
 > CPU/RAM/swap kotalarında 54 workflow/720 task ve 12 fallback koşusu tamamlandı;
 > RAM medyanı %43,46 azaldı. OOM/timeout ve pinned imaj replay kanıtları,

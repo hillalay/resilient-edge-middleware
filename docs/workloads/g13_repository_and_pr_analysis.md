@@ -51,14 +51,16 @@ tanımlayıcısı kaynak kullanılabilirliği veya DAG hazır olma kararıyla at
 yapmamalıdır. `start_execution` girdi bağlarını doğrular, genel DAG scheduler'ı
 değildir. Benchmark'ın sıralaması yalnız yerel pilot replay içindir.
 
+Prototip konumları, G-1.3 için sağlanan `G13.zip` arşivinin `G13/` dizinine göredir.
+
 | Öncelik | Kanıt | Bulgu / karar |
 | --- | --- | --- |
-| P1 | G13/pilot.py:41–51 | RAM_MIB yürütme sonunda RSS eşiği; gerçek kota yok. Docker memory+swap limiti ve cgroup doğrulaması gerekli. |
-| P1 | G13/pilot.py:20–33 | Yalnız stress-ng sürecini görmek ve üst süreç exit code'u alt işçi başarısını kanıtlamıyor. Alt CPU exit durumu ve bellek tahsisi ayrıca doğrulanmalı. |
-| P2 | G13/generate.py:33 | groupby bitişik job varsayımı; dağınık job satırları yanlış eksik DAG üretebilir. Disk destekli job gruplama kullanılacak. |
-| P2 | G13/generate.py:47–48 | work=9×seconds, 90–450 clamp ölçülmüş kalibrasyon değil. Kota başına ölçümlü kalibrasyon ve hata raporu eklenecek. |
-| P2 | G13/README.md ölçümleri | Küçük profil bellek tepesini anlamlı düşürmemiş (121.11 →120.95 MiB). RAM tahsisini ayrı azaltıp gerçek ölçümle karşılaştırmak gerekli. |
-| P2 | G13/plan.json | Yerel id/parents/work ortak TaskDefinition'a doğrudan uymaz. İş yükü zarfından mevcut modele adapter gerekli; kaynak birimleri millicore/byte/ms. |
+| P1 | `pilot.py:41–51` | RAM_MIB yürütme sonunda RSS eşiği; gerçek kota yok. Docker memory+swap limiti ve cgroup doğrulaması gerekli. |
+| P1 | `pilot.py:20–33` | Yalnız stress-ng sürecini görmek ve üst süreç exit code'u alt işçi başarısını kanıtlamıyor. Alt CPU exit durumu ve bellek tahsisi ayrıca doğrulanmalı. |
+| P2 | `generate.py:33` | groupby bitişik job varsayımı; dağınık job satırları yanlış eksik DAG üretebilir. Disk destekli job gruplama kullanılacak. |
+| P2 | `generate.py:47–48` | work=9×seconds, 90–450 clamp ölçülmüş kalibrasyon değil. Kota başına ölçümlü kalibrasyon ve hata raporu eklenecek. |
+| P2 | `README.md` ölçümleri | Küçük profil bellek tepesini anlamlı düşürmemiş (121.11 →120.95 MiB). RAM tahsisini ayrı azaltıp gerçek ölçümle karşılaştırmak gerekli. |
+| P2 | `plan.json` | Yerel id/parents/work ortak TaskDefinition'a doğrudan uymaz. İş yükü zarfından mevcut modele adapter gerekli; kaynak birimleri millicore/byte/ms. |
 
 Prototip dosyaları repository'ye kopyalanmadı. Kullanılabilir fikirler: resmi
 SHA doğrulaması, task-name dependency çıkarımı, seed, bağımsız/DAG eşleşmesi,

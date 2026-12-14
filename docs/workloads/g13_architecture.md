@@ -1,6 +1,6 @@
 # G-1.3 mimarisi
 
-G13.zip bir önceki pilotun referansıdır. Kaynak dosyaları bu modüle
+G-1.3 görevinin önceki pilotu `G13.zip` arşivinde bulunur. Kaynak dosyaları bu modüle
 kopyalanmadı. Tekrarlanabilir plan, DAG ve seri replay fikirleri, repository'nin
 mevcut sözleşmeleriyle yeniden uygulandı.
 
