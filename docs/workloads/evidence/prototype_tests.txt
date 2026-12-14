@@ -1,0 +1,12 @@
+test_cycle (test_pilot.Test.test_cycle) ... ok
+test_duration (test_pilot.Test.test_duration) ... ok
+test_join (test_pilot.Test.test_join) ... ok
+test_missing (test_pilot.Test.test_missing) ... ok
+test_pair (test_pilot.Test.test_pair) ... ok
+test_runs (test_pilot.Test.test_runs) ... ok
+test_zero (test_pilot.Test.test_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+OK

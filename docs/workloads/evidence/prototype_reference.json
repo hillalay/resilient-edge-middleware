@@ -1,0 +1,74 @@
+{
+  "archive_name": "G13.zip",
+  "archive_sha256": "136dee69ac614d96ac6863f1ca790db29f58415d8492de45b22bb5642a93a6ad",
+  "classification": "historical_reference_not_new_experiment",
+  "counts": {
+    "groups": 10000,
+    "excluded": 3638,
+    "edges": 19664,
+    "joins": 3256,
+    "roots": 10728,
+    "tasks": 24823,
+    "candidates": 12
+  },
+  "median_duration_seconds": 9,
+  "p95_duration_seconds": 333,
+  "source_trace_sha256": "7c4b32361bd1ec2083647a8f52a6854a03bc125ca5c202652316c499fbf978c6",
+  "source_job_id": "j_28105",
+  "reported_tests_passed": 7,
+  "source_plan_regeneration_cmp": "matched_in_temporary_directory",
+  "measurements": {
+    "pilot": {
+      "tasks": 30,
+      "modes": {
+        "independent": {
+          "serial_task_duration_sums": [
+            8.950099999999999,
+            7.8717,
+            7.8787
+          ],
+          "median_sum_seconds": 7.8787,
+          "max_rss_sum_mib": 120.43
+        },
+        "dag": {
+          "serial_task_duration_sums": [
+            8.7264,
+            7.9282,
+            8.5215
+          ],
+          "median_sum_seconds": 8.5215,
+          "max_rss_sum_mib": 121.11
+        }
+      }
+    },
+    "small": {
+      "tasks": 30,
+      "modes": {
+        "independent": {
+          "serial_task_duration_sums": [
+            4.553,
+            4.035299999999999,
+            3.7438000000000002
+          ],
+          "median_sum_seconds": 4.035299999999999,
+          "max_rss_sum_mib": 118.89
+        },
+        "dag": {
+          "serial_task_duration_sums": [
+            4.0548,
+            3.8788,
+            3.5684
+          ],
+          "median_sum_seconds": 3.8788,
+          "max_rss_sum_mib": 120.95
+        }
+      }
+    }
+  },
+  "limitations": [
+    "no_hard_memory_quota",
+    "RSS_sum_is_not_cgroup_peak",
+    "uncalibrated_cpu_work",
+    "adjacent_job_group_assumption"
+  ]
+}

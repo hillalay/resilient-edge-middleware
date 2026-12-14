@@ -1,0 +1,26 @@
+{
+  "sha256:dc1b585557ffb2beaea102216c36b7b4168abcf09b2732c19b03e83f6dee3f29": {
+    "python": "3.12.16 (main, Nov 24 2026, 05:07:44) [GCC 12.2.0]",
+    "os": "Linux-6.12.76-linuxkit-aarch64-with-glibc2.36",
+    "architecture": "aarch64",
+    "wfcommons": "1.6",
+    "psutil": "7.2.2",
+    "stress_ng": "stress-ng, version 0.19.01 (gcc 12.2.0, aarch64 Linux 6.12.76-linuxkit)"
+  },
+  "sha256:504c3eac62bc0a9247dccfc5a977063f11b5f571a8b66d2f48248d93a3bae222": {
+    "architecture": "aarch64",
+    "os": "Linux-6.12.76-linuxkit-aarch64-with-glibc2.36",
+    "psutil": "7.2.2",
+    "python": "3.12.16 (main, Nov 24 2026, 05:07:44) [GCC 12.2.0]",
+    "stress_ng": "stress-ng, version 0.19.01 (gcc 12.2.0, aarch64 Linux 6.12.76-linuxkit)",
+    "wfcommons": "1.6"
+  },
+  "sha256:404de9013d8b171041ca69f717c04f2a42680f9d23596500fbccfcdf507069ee": {
+    "architecture": "aarch64",
+    "os": "Linux-6.12.76-linuxkit-aarch64-with-glibc2.36",
+    "psutil": "7.2.2",
+    "python": "3.12.16 (main, Nov 24 2026, 05:07:44) [GCC 12.2.0]",
+    "stress_ng": "stress-ng, version 0.19.01 (gcc 12.2.0, aarch64 Linux 6.12.76-linuxkit)",
+    "wfcommons": "1.6"
+  }
+}

@@ -65,3 +65,33 @@ SHA doğrulaması, task-name dependency çıkarımı, seed, bağımsız/DAG eşl
 seri readiness replay. 24.823 görev, 60 WfBench görevi ve 7 test **eski pilot
 kanıtıdır**; yeni koşuların sonucu olarak kullanılmayacaktır. Önceki arşivde
 ham trace yoktur; kaynak veri ayrı indirilip doğrulanmalıdır.
+
+
+## Son entegrasyon ve P1/P2 kapatma kanıtı
+
+Gerçek detached PR #5 worktree'sinde G-1.3 adapter ve testleriyle **830 test**
+geçti. Başka branch değiştirilmedi. Atama/başlatma gerçek API ile doğrulandı.
+Infrastructure kurallarıyla PR #5'te iki I001 ve iki format dosyası ile
+routine_assignment.py:385/389/391'de üç mypy tanısı bulundu. Bunlar aynı yerel
+`accepted` adının farklı tipler için kullanılmasından kaynaklanan P2 statik
+uyuşmazlıktır; runtime başarısızlığı iddiası değildir. Ayrıntı infrastructure
+branch'indeki docs/development/pr_compatibility.md dosyasındadır.
+
+G-1.3 ve infrastructure gerçek geçici worktree'de birleştirilip .gitignore,
+Makefile ve requirements-dev.txt çatışmaları yalnız o worktree'de çözüldü.
+Sonuç: **765 passed, 1 skipped**, tüm 26 src/scripts dosyasında mypy temiz,
+yeni/değişen 22 Python dosyasında Ruff lint/format temiz. G-1.3'ün kendi
+branch'inde kalan tek mypy tanısı, infrastructure branch'inde düzeltilen
+mevcut task_io.py yerel değişken annotation'ıdır; G-1.3 aynı domain düzeltmesini
+kopyalamadı. Kanıt evidence/combined_*.txt dosyalarındadır.
+
+Prototip bulguları çözüldü: gerçek CPU/RAM/swap kotaları cgroup'dan doğrulanıyor;
+OOM ve timeout gerçek negatif koşularla yakalandı; alt CPU exit/iş metrikleri
+ve VM tahsisi doğrulanıyor; disk destekli job gruplama ve seed'li bütün-job
+örnekleme bitişiklik varsayımını kaldırıyor; ölçümlü kalibrasyon uygulanıyor;
+normal/fallback gerçek cgroup RAM karşılaştırması ayrı iyileşme gösteriyor;
+ortak TaskDefinition/ResourceRequirements adapter'ı millicore/byte/ms koruyor.
+
+Başlangıç ortamı bilgisi tarihsel baseline'dır. Sonradan istenen CONTRIBUTING,
+Ruff/mypy/CI/pre-commit/PR şablonu altyapısı ayrı
+`chore/development-standards-and-ci` branch'inde oluşturuldu.
