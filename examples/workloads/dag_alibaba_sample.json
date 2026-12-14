@@ -1,0 +1,324 @@
+{
+  "config": {
+    "calibration": {
+      "configured_memory_mib": 96,
+      "image_id": "sha256:504c3eac62bc0a9247dccfc5a977063f11b5f571a8b66d2f48248d93a3bae222",
+      "percent_cpu": 0.9,
+      "profile": {
+        "cpu_millicores": 500,
+        "memory_mib": 256
+      },
+      "rmse_seconds": 0.5106813272099187,
+      "samples": [
+        {
+          "configured_cpu_work": 12,
+          "measured_duration_seconds": 2.0377957099990454,
+          "measured_peak_memory_mib": 183.4140625,
+          "run_id": "20261214T112528-29faa7b7d570",
+          "success": true
+        },
+        {
+          "configured_cpu_work": 24,
+          "measured_duration_seconds": 2.81101841700729,
+          "measured_peak_memory_mib": 183.62109375,
+          "run_id": "20261214T112528-29faa7b7d570",
+          "success": true
+        },
+        {
+          "configured_cpu_work": 48,
+          "measured_duration_seconds": 6.099036794999847,
+          "measured_peak_memory_mib": 183.79296875,
+          "run_id": "20261214T112528-29faa7b7d570",
+          "success": true
+        },
+        {
+          "configured_cpu_work": 48,
+          "measured_duration_seconds": 4.505645959987305,
+          "measured_peak_memory_mib": 183.42578125,
+          "run_id": "20261214T112528-29faa7b7d570",
+          "success": true
+        },
+        {
+          "configured_cpu_work": 24,
+          "measured_duration_seconds": 2.9096463349997066,
+          "measured_peak_memory_mib": 183.58984375,
+          "run_id": "20261214T112528-29faa7b7d570",
+          "success": true
+        },
+        {
+          "configured_cpu_work": 12,
+          "measured_duration_seconds": 2.086578375980025,
+          "measured_peak_memory_mib": 183.75,
+          "run_id": "20261214T112528-29faa7b7d570",
+          "success": true
+        },
+        {
+          "configured_cpu_work": 24,
+          "measured_duration_seconds": 2.20032387599349,
+          "measured_peak_memory_mib": 184.1171875,
+          "run_id": "20261214T112528-29faa7b7d570",
+          "success": true
+        },
+        {
+          "configured_cpu_work": 12,
+          "measured_duration_seconds": 2.0222047090064734,
+          "measured_peak_memory_mib": 183.71484375,
+          "run_id": "20261214T112528-29faa7b7d570",
+          "success": true
+        },
+        {
+          "configured_cpu_work": 48,
+          "measured_duration_seconds": 4.460561836021952,
+          "measured_peak_memory_mib": 184.3046875,
+          "run_id": "20261214T112528-29faa7b7d570",
+          "success": true
+        }
+      ],
+      "seconds_per_work": 0.08495817291091838,
+      "startup_seconds": 0.8581502711604112
+    },
+    "fallback": false,
+    "max_parallelism": 1,
+    "mode": "dag",
+    "profile": {
+      "cpu_millicores": 500,
+      "memory_mib": 256
+    }
+  },
+  "schema_version": "g13.v1",
+  "seed": 42,
+  "source": {
+    "derivation": "whole-job-motif-replication",
+    "kind": "alibaba-v2018",
+    "replicas": 1,
+    "sha256": "7c4b32361bd1ec2083647a8f52a6854a03bc125ca5c202652316c499fbf978c6",
+    "source_job_id": "j_58874",
+    "synthetic_fields": [
+      "replica_task_id",
+      "resource_requirements",
+      "priority",
+      "created_at",
+      "security_class",
+      "transferability",
+      "benchmark",
+      "independent_dependencies"
+    ],
+    "url": "https://aliopentrace.oss-cn-beijing.aliyuncs.com/v2018Traces/batch_task.tar.gz"
+  },
+  "tasks": [
+    {
+      "benchmark": {
+        "configured_cpu_work": 12,
+        "configured_memory_mib": 96,
+        "percent_cpu": 0.9,
+        "target_duration_seconds": 1.877648
+      },
+      "definition": {
+        "created_at": "2026-11-24T00:00:00+00:00",
+        "dependency_task_ids": [],
+        "priority": 81,
+        "resource_requirements": {
+          "estimated_compute_ms": 1878,
+          "min_cpu_millicores": 500,
+          "min_ram_bytes": 234881024,
+          "required_capabilities": [
+            "linux",
+            "wfbench-1.6"
+          ]
+        },
+        "security_class": "routine",
+        "task_id": "replica-0/j_58874/1",
+        "task_type": "wfbench.cpu-memory",
+        "transferability": "restart"
+      },
+      "trace": {
+        "dependencies": [],
+        "instance_num": 1,
+        "job_id": "j_58874",
+        "original_duration_seconds": 8,
+        "plan_cpu": 50.0,
+        "plan_mem_normalized": 0.2,
+        "source_task_id": "j_58874/1",
+        "start_time": 359876,
+        "task_id": "replica-0/j_58874/1",
+        "task_name": "M1",
+        "task_type": "1"
+      }
+    },
+    {
+      "benchmark": {
+        "configured_cpu_work": 14,
+        "configured_memory_mib": 96,
+        "percent_cpu": 0.9,
+        "target_duration_seconds": 2.077648
+      },
+      "definition": {
+        "created_at": "2026-11-24T00:00:00+00:00",
+        "dependency_task_ids": [
+          "replica-0/j_58874/1"
+        ],
+        "priority": 14,
+        "resource_requirements": {
+          "estimated_compute_ms": 2078,
+          "min_cpu_millicores": 500,
+          "min_ram_bytes": 234881024,
+          "required_capabilities": [
+            "linux",
+            "wfbench-1.6"
+          ]
+        },
+        "security_class": "routine",
+        "task_id": "replica-0/j_58874/2",
+        "task_type": "wfbench.cpu-memory",
+        "transferability": "restart"
+      },
+      "trace": {
+        "dependencies": [
+          "replica-0/j_58874/1"
+        ],
+        "instance_num": 1,
+        "job_id": "j_58874",
+        "original_duration_seconds": 321,
+        "plan_cpu": 50.0,
+        "plan_mem_normalized": 0.2,
+        "source_task_id": "j_58874/2",
+        "start_time": 359877,
+        "task_id": "replica-0/j_58874/2",
+        "task_name": "R2_1",
+        "task_type": "1"
+      }
+    },
+    {
+      "benchmark": {
+        "configured_cpu_work": 14,
+        "configured_memory_mib": 96,
+        "percent_cpu": 0.9,
+        "target_duration_seconds": 2.077648
+      },
+      "definition": {
+        "created_at": "2026-11-24T00:00:00+00:00",
+        "dependency_task_ids": [
+          "replica-0/j_58874/1",
+          "replica-0/j_58874/2"
+        ],
+        "priority": 3,
+        "resource_requirements": {
+          "estimated_compute_ms": 2078,
+          "min_cpu_millicores": 500,
+          "min_ram_bytes": 234881024,
+          "required_capabilities": [
+            "linux",
+            "wfbench-1.6"
+          ]
+        },
+        "security_class": "routine",
+        "task_id": "replica-0/j_58874/3",
+        "task_type": "wfbench.cpu-memory",
+        "transferability": "restart"
+      },
+      "trace": {
+        "dependencies": [
+          "replica-0/j_58874/1",
+          "replica-0/j_58874/2"
+        ],
+        "instance_num": 1,
+        "job_id": "j_58874",
+        "original_duration_seconds": 329,
+        "plan_cpu": 50.0,
+        "plan_mem_normalized": 0.2,
+        "source_task_id": "j_58874/3",
+        "start_time": 359876,
+        "task_id": "replica-0/j_58874/3",
+        "task_name": "J3_1_2",
+        "task_type": "1"
+      }
+    },
+    {
+      "benchmark": {
+        "configured_cpu_work": 14,
+        "configured_memory_mib": 96,
+        "percent_cpu": 0.9,
+        "target_duration_seconds": 2.077648
+      },
+      "definition": {
+        "created_at": "2026-11-24T00:00:00+00:00",
+        "dependency_task_ids": [
+          "replica-0/j_58874/3"
+        ],
+        "priority": 94,
+        "resource_requirements": {
+          "estimated_compute_ms": 2078,
+          "min_cpu_millicores": 500,
+          "min_ram_bytes": 234881024,
+          "required_capabilities": [
+            "linux",
+            "wfbench-1.6"
+          ]
+        },
+        "security_class": "routine",
+        "task_id": "replica-0/j_58874/4",
+        "task_type": "wfbench.cpu-memory",
+        "transferability": "restart"
+      },
+      "trace": {
+        "dependencies": [
+          "replica-0/j_58874/3"
+        ],
+        "instance_num": 1,
+        "job_id": "j_58874",
+        "original_duration_seconds": 334,
+        "plan_cpu": 50.0,
+        "plan_mem_normalized": 0.2,
+        "source_task_id": "j_58874/4",
+        "start_time": 359878,
+        "task_id": "replica-0/j_58874/4",
+        "task_name": "R4_3",
+        "task_type": "1"
+      }
+    },
+    {
+      "benchmark": {
+        "configured_cpu_work": 14,
+        "configured_memory_mib": 96,
+        "percent_cpu": 0.9,
+        "target_duration_seconds": 2.077648
+      },
+      "definition": {
+        "created_at": "2026-11-24T00:00:00+00:00",
+        "dependency_task_ids": [
+          "replica-0/j_58874/4"
+        ],
+        "priority": 35,
+        "resource_requirements": {
+          "estimated_compute_ms": 2078,
+          "min_cpu_millicores": 500,
+          "min_ram_bytes": 234881024,
+          "required_capabilities": [
+            "linux",
+            "wfbench-1.6"
+          ]
+        },
+        "security_class": "routine",
+        "task_id": "replica-0/j_58874/5",
+        "task_type": "wfbench.cpu-memory",
+        "transferability": "restart"
+      },
+      "trace": {
+        "dependencies": [
+          "replica-0/j_58874/4"
+        ],
+        "instance_num": 1,
+        "job_id": "j_58874",
+        "original_duration_seconds": 341,
+        "plan_cpu": 50.0,
+        "plan_mem_normalized": 0.2,
+        "source_task_id": "j_58874/5",
+        "start_time": 359876,
+        "task_id": "replica-0/j_58874/5",
+        "task_name": "R5_4",
+        "task_type": "1"
+      }
+    }
+  ],
+  "workload_id": "g13-dag-5-s42"
+}

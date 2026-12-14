@@ -1,0 +1,197 @@
+{
+  "config": {
+    "calibration": null,
+    "fallback": false,
+    "max_parallelism": 1,
+    "mode": "dag",
+    "profile": {
+      "cpu_millicores": 500,
+      "memory_mib": 256
+    }
+  },
+  "schema_version": "g13.v1",
+  "seed": 42,
+  "source": {
+    "kind": "synthetic",
+    "shape": "chain"
+  },
+  "tasks": [
+    {
+      "benchmark": {
+        "configured_cpu_work": 12,
+        "configured_memory_mib": 96,
+        "percent_cpu": 0.9,
+        "target_duration_seconds": 1.2
+      },
+      "definition": {
+        "created_at": "2026-11-24T00:00:00+00:00",
+        "dependency_task_ids": [],
+        "priority": 81,
+        "resource_requirements": {
+          "estimated_compute_ms": 1200,
+          "min_cpu_millicores": 500,
+          "min_ram_bytes": 234881024,
+          "required_capabilities": [
+            "linux",
+            "wfbench-1.6"
+          ]
+        },
+        "security_class": "routine",
+        "task_id": "synthetic-42-5/0",
+        "task_type": "wfbench.cpu-memory",
+        "transferability": "restart"
+      },
+      "trace": {
+        "dependencies": [],
+        "job_id": "synthetic-42-5",
+        "original_duration_seconds": 60,
+        "task_id": "synthetic-42-5/0"
+      }
+    },
+    {
+      "benchmark": {
+        "configured_cpu_work": 5,
+        "configured_memory_mib": 96,
+        "percent_cpu": 0.9,
+        "target_duration_seconds": 0.8
+      },
+      "definition": {
+        "created_at": "2026-11-24T00:00:00+00:00",
+        "dependency_task_ids": [
+          "synthetic-42-5/0"
+        ],
+        "priority": 14,
+        "resource_requirements": {
+          "estimated_compute_ms": 800,
+          "min_cpu_millicores": 500,
+          "min_ram_bytes": 234881024,
+          "required_capabilities": [
+            "linux",
+            "wfbench-1.6"
+          ]
+        },
+        "security_class": "routine",
+        "task_id": "synthetic-42-5/1",
+        "task_type": "wfbench.cpu-memory",
+        "transferability": "restart"
+      },
+      "trace": {
+        "dependencies": [
+          "synthetic-42-5/0"
+        ],
+        "job_id": "synthetic-42-5",
+        "original_duration_seconds": 27,
+        "task_id": "synthetic-42-5/1"
+      }
+    },
+    {
+      "benchmark": {
+        "configured_cpu_work": 4,
+        "configured_memory_mib": 96,
+        "percent_cpu": 0.9,
+        "target_duration_seconds": 0.8
+      },
+      "definition": {
+        "created_at": "2026-11-24T00:00:00+00:00",
+        "dependency_task_ids": [
+          "synthetic-42-5/1"
+        ],
+        "priority": 3,
+        "resource_requirements": {
+          "estimated_compute_ms": 800,
+          "min_cpu_millicores": 500,
+          "min_ram_bytes": 234881024,
+          "required_capabilities": [
+            "linux",
+            "wfbench-1.6"
+          ]
+        },
+        "security_class": "routine",
+        "task_id": "synthetic-42-5/2",
+        "task_type": "wfbench.cpu-memory",
+        "transferability": "restart"
+      },
+      "trace": {
+        "dependencies": [
+          "synthetic-42-5/1"
+        ],
+        "job_id": "synthetic-42-5",
+        "original_duration_seconds": 21,
+        "task_id": "synthetic-42-5/2"
+      }
+    },
+    {
+      "benchmark": {
+        "configured_cpu_work": 7,
+        "configured_memory_mib": 96,
+        "percent_cpu": 0.9,
+        "target_duration_seconds": 0.8
+      },
+      "definition": {
+        "created_at": "2026-11-24T00:00:00+00:00",
+        "dependency_task_ids": [
+          "synthetic-42-5/2"
+        ],
+        "priority": 94,
+        "resource_requirements": {
+          "estimated_compute_ms": 800,
+          "min_cpu_millicores": 500,
+          "min_ram_bytes": 234881024,
+          "required_capabilities": [
+            "linux",
+            "wfbench-1.6"
+          ]
+        },
+        "security_class": "routine",
+        "task_id": "synthetic-42-5/3",
+        "task_type": "wfbench.cpu-memory",
+        "transferability": "restart"
+      },
+      "trace": {
+        "dependencies": [
+          "synthetic-42-5/2"
+        ],
+        "job_id": "synthetic-42-5",
+        "original_duration_seconds": 37,
+        "task_id": "synthetic-42-5/3"
+      }
+    },
+    {
+      "benchmark": {
+        "configured_cpu_work": 7,
+        "configured_memory_mib": 96,
+        "percent_cpu": 0.9,
+        "target_duration_seconds": 0.8
+      },
+      "definition": {
+        "created_at": "2026-11-24T00:00:00+00:00",
+        "dependency_task_ids": [
+          "synthetic-42-5/3"
+        ],
+        "priority": 35,
+        "resource_requirements": {
+          "estimated_compute_ms": 800,
+          "min_cpu_millicores": 500,
+          "min_ram_bytes": 234881024,
+          "required_capabilities": [
+            "linux",
+            "wfbench-1.6"
+          ]
+        },
+        "security_class": "routine",
+        "task_id": "synthetic-42-5/4",
+        "task_type": "wfbench.cpu-memory",
+        "transferability": "restart"
+      },
+      "trace": {
+        "dependencies": [
+          "synthetic-42-5/3"
+        ],
+        "job_id": "synthetic-42-5",
+        "original_duration_seconds": 35,
+        "task_id": "synthetic-42-5/4"
+      }
+    }
+  ],
+  "workload_id": "g13-dag-5-s42"
+}
