@@ -1,0 +1,48 @@
+{
+  "source_url": "https://tez-edge-default-rtdb.europe-west1.firebasedatabase.app/tubitak2209a.json",
+  "access": "read-only GET",
+  "retrieved_on": "2026-12-14",
+  "tasks": [
+    {
+      "id": "G-1.3a",
+      "title": "İş yükü kayıtlarının schema ve veri kalite kontrolleri",
+      "ownerId": "sila",
+      "description": "İş yükü kayıtlarının schema ve veri kalite kontrolleri Eş inceleme/çapraz çalışma görevi (G-1.3a); ana görev: G-1.3.",
+      "deliverable": "İş yükü kayıtlarının schema ve veri kalite kontrolleri",
+      "dependsOn": [
+        "G-1.3"
+      ]
+    },
+    {
+      "id": "G-1.4a",
+      "title": "Algoritma karşılaştırma varsayımlarının mimari/veri sözleşmesiyle tutarlılık incelemesi",
+      "ownerId": "hilal",
+      "description": "Algoritma karşılaştırma varsayımlarının mimari/veri sözleşmesiyle tutarlılık incelemesi Eş inceleme/çapraz çalışma görevi (G-1.4a); ana görev: G-1.4.",
+      "deliverable": "Algoritma karşılaştırma varsayımlarının mimari/veri sözleşmesiyle tutarlılık incelemesi",
+      "dependsOn": [
+        "G-1.4"
+      ]
+    },
+    {
+      "id": "G-1.5",
+      "title": "Veri kalite kapısı: schema, eksik/duplicate, birim, zaman, DAG, referans ve hash kontrolleri; sürümlü validated dataset",
+      "ownerId": "sila",
+      "description": "Veri kalite kapısı: schema, eksik/duplicate, birim, zaman, DAG, referans ve hash kontrolleri; sürümlü validated dataset",
+      "deliverable": "Veri kalite kapısı: schema, eksik/duplicate, birim, zaman, DAG, referans ve hash kontrolleri; sürümlü validated dataset",
+      "dependsOn": [
+        "G-1.2",
+        "G-1.3"
+      ]
+    },
+    {
+      "id": "G-1.5b",
+      "title": "Domain model ve task state veri kurallarının kabul testleri",
+      "ownerId": "hilal",
+      "description": "Domain model ve task state veri kurallarının kabul testleri Eş inceleme/çapraz çalışma görevi (G-1.5b); ana görev: G-1.5.",
+      "deliverable": "Domain model ve task state veri kurallarının kabul testleri",
+      "dependsOn": [
+        "G-1.5"
+      ]
+    }
+  ]
+}

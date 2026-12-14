@@ -1,0 +1,6 @@
+src/edge_middleware/models/task_io.py:137: error: Incompatible types in
+assignment (expression has type "CriticalAuthorizationRef", variable has type
+"RoutineClaimRef")  [assignment]
+            reference = CriticalAuthorizationRef(record.task_id, record.au...
+                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...
+Found 1 error in 1 file (checked 25 source files)

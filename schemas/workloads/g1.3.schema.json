@@ -1,0 +1,228 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "g13.v1"
+    },
+    "workload_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "synthetic",
+            "offline-fixture",
+            "alibaba-v2018"
+          ]
+        }
+      }
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "type": "object",
+          "properties": {
+            "cpu_millicores": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "memory_mib": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "cpu_millicores",
+            "memory_mib"
+          ],
+          "additionalProperties": false
+        },
+        "mode": {
+          "enum": [
+            "dag",
+            "independent"
+          ]
+        },
+        "max_parallelism": {
+          "const": 1
+        },
+        "fallback": {
+          "type": "boolean"
+        },
+        "calibration": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "profile",
+        "mode",
+        "max_parallelism",
+        "fallback",
+        "calibration"
+      ],
+      "additionalProperties": false
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "definition": {
+            "type": "object",
+            "properties": {
+              "task_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "task_type": {
+                "const": "wfbench.cpu-memory"
+              },
+              "security_class": {
+                "const": "routine"
+              },
+              "transferability": {
+                "const": "restart"
+              },
+              "priority": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "dependency_task_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "resource_requirements": {
+                "type": "object",
+                "properties": {
+                  "min_cpu_millicores": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "min_ram_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "estimated_compute_ms": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "required_capabilities": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "min_cpu_millicores",
+                  "min_ram_bytes",
+                  "estimated_compute_ms",
+                  "required_capabilities"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "task_id",
+              "task_type",
+              "security_class",
+              "transferability",
+              "priority",
+              "created_at",
+              "dependency_task_ids",
+              "resource_requirements"
+            ],
+            "additionalProperties": false
+          },
+          "benchmark": {
+            "type": "object",
+            "properties": {
+              "configured_cpu_work": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "configured_memory_mib": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "target_duration_seconds": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "percent_cpu": {
+                "enum": [
+                  0.1,
+                  0.2,
+                  0.3,
+                  0.4,
+                  0.5,
+                  0.6,
+                  0.7,
+                  0.8,
+                  0.9
+                ]
+              }
+            },
+            "required": [
+              "configured_cpu_work",
+              "configured_memory_mib",
+              "target_duration_seconds",
+              "percent_cpu"
+            ],
+            "additionalProperties": false
+          },
+          "trace": {
+            "type": "object",
+            "required": [
+              "task_id",
+              "job_id",
+              "dependencies",
+              "original_duration_seconds"
+            ]
+          }
+        },
+        "required": [
+          "definition",
+          "benchmark",
+          "trace"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "workload_id",
+    "seed",
+    "source",
+    "config",
+    "tasks"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://resilient-edge-middleware.local/schemas/workloads/g13.schema.json",
+  "description": "Offline benchmark envelope; definitions map to existing TaskDefinition. Cross-task DAG validity is checked by Python."
+}

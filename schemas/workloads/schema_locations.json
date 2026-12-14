@@ -1,0 +1,4 @@
+{
+  "schemas/workloads/g13.schema.json": "schemas/workloads/g1.3.schema.json",
+  "schemas/workloads/trace-task.g13.schema.json": "schemas/workloads/trace-task.g1.3.schema.json"
+}

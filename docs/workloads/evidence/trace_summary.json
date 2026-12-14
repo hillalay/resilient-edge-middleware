@@ -1,0 +1,117 @@
+{
+  "counts": {
+    "excluded_rows": 2050,
+    "scanned_rows": 14295731,
+    "selected_jobs": 4242,
+    "selected_rows": 14844,
+    "valid_jobs": 3491,
+    "valid_rows_in_rejected_jobs": 900,
+    "valid_tasks": 12794
+  },
+  "distributions": {
+    "cpu_trace_units": {
+      "count": 12794,
+      "max": 800.0,
+      "mean": 89.23909645146162,
+      "median": 100.0,
+      "min": 5.0,
+      "p50": 100.0,
+      "p90": 100.0,
+      "p95": 200.0,
+      "p99": 400.0,
+      "stddev_population": 77.90081776508642
+    },
+    "dag_depth": {
+      "count": 3491,
+      "max": 13,
+      "mean": 2.2632483529074765,
+      "median": 2,
+      "min": 1,
+      "p50": 2.0,
+      "p90": 5.0,
+      "p95": 6.0,
+      "p99": 8.0,
+      "stddev_population": 1.7829096335188146
+    },
+    "dependencies": {
+      "count": 12794,
+      "max": 17,
+      "mean": 0.6634359856182586,
+      "median": 0.0,
+      "min": 0,
+      "p50": 0.0,
+      "p90": 2.0,
+      "p95": 2.0,
+      "p99": 4.0,
+      "stddev_population": 0.9733334965566359
+    },
+    "duration_seconds": {
+      "count": 12794,
+      "max": 50071,
+      "mean": 89.95365014850711,
+      "median": 12.0,
+      "min": 1,
+      "p50": 12.0,
+      "p90": 198.0,
+      "p95": 380.34999999999854,
+      "p99": 1026.0,
+      "stddev_population": 592.8326372917128
+    },
+    "instances": {
+      "count": 12794,
+      "max": 63070,
+      "mean": 91.32038455526028,
+      "median": 1.0,
+      "min": 1,
+      "p50": 1.0,
+      "p90": 99.0,
+      "p95": 335.0,
+      "p99": 1242.0699999999997,
+      "stddev_population": 847.9848461729975
+    },
+    "memory_normalized": {
+      "count": 12794,
+      "max": 3.44,
+      "mean": 0.41820384555260276,
+      "median": 0.3,
+      "min": 0.02,
+      "p50": 0.3,
+      "p90": 0.59,
+      "p95": 0.96,
+      "p99": 3.44,
+      "stddev_population": 0.5415500888193394
+    },
+    "tasks_per_job": {
+      "count": 3491,
+      "max": 301,
+      "mean": 3.664852477800057,
+      "median": 2,
+      "min": 1,
+      "p50": 2.0,
+      "p90": 7.0,
+      "p95": 11.5,
+      "p99": 24.0,
+      "stddev_population": 7.02102007046381
+    }
+  },
+  "job_exclusion_reasons": {
+    "invalid_record_in_job": 751
+  },
+  "row_exclusion_reasons": {
+    "invalid_status": 237,
+    "invalid_task_name": 186,
+    "zero_duration": 727
+  },
+  "sampling": {
+    "max_job_tasks": 10000,
+    "max_selected_rows": 200000,
+    "method": "whole-job-sha256-modulo",
+    "modulus": 1000,
+    "seed": 42
+  },
+  "source": {
+    "kind": "alibaba-v2018",
+    "sha256": "7c4b32361bd1ec2083647a8f52a6854a03bc125ca5c202652316c499fbf978c6",
+    "url": "https://aliopentrace.oss-cn-beijing.aliyuncs.com/v2018Traces/batch_task.tar.gz"
+  }
+}
