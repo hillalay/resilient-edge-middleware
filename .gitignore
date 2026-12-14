@@ -6,3 +6,9 @@ venv/
 .coverage
 htmlcov/
 .env
+
+# G-1.3 raw traces and local experiment output (curated evidence lives in docs).
+data/workloads/
+results/
+*.tar.gz
+.DS_Store
