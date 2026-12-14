@@ -1,0 +1,39 @@
+{
+  "schema_version": "g1.4.experiment.v1",
+  "metric_definitions_version": "g1.4.metrics.v1",
+  "provenance": "SYNTHETIC_EXAMPLE",
+  "execution_status": "NOT_EXECUTED",
+  "experiment_id": "example-h3-1",
+  "hypothesis": "H3",
+  "scenario_id": "h3-1",
+  "algorithm_id": "tls-endpoint",
+  "replication_id": 1,
+  "pair_id": "h3-s1-r1",
+  "random_seed": 42001,
+  "network_trace_id": "reconnect-low-rtt",
+  "network_trace_fingerprint": "516854ef801085756fede809756d37eefb7c3262686b19802e025ba489f4c451",
+  "topology_id": "mesh-4",
+  "resource_profile": "low",
+  "security_configuration": {
+    "profile_id": "classical-mutual-v1",
+    "kind": "classical",
+    "authentication": "mutual",
+    "certificate_validation": true,
+    "revocation_policy": "fresh-or-fail-closed",
+    "revocation_snapshot_sha256": "939941c8e2d2f6cf016270cf29a736a7bf4a626687e059f76500669431b32191",
+    "ticket_policy": "valid, unexpired, bound to peer and cipher policy; no early data",
+    "early_data": false
+  },
+  "measurement_window": {
+    "start_ms": 0,
+    "end_ms": 30000,
+    "clock_domain": "collector-relative-monotonic-ms"
+  },
+  "git_commit": "950414092e84fa810f8812cffa4de871981653b1",
+  "environment": {
+    "status": "SYNTHETIC_EXAMPLE",
+    "platform": "planned Linux containers",
+    "configuration_version": "g1.4.v1"
+  },
+  "handshake_mode": "full"
+}

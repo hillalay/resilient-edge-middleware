@@ -1,0 +1,106 @@
+{
+  "schema_version": "g1.4.matrix.v1",
+  "provenance": "PLANNED",
+  "hypothesis": "H1",
+  "scope": "minimum",
+  "execution_status": "NOT_IMPLEMENTED",
+  "scenarios": [
+    {
+      "scenario_id": "h1-1",
+      "nodes": 4,
+      "mode": "independent",
+      "resource_profile": "low",
+      "trace_id": "stable-4",
+      "input_placement": "frozen seeded distributed logical input layout; future I/O runner gate",
+      "workload_template_path": "examples/workloads/independent_small.json",
+      "planned_task_count": 25,
+      "preparation": "G-1.3 whole-motif replication and profile materialization; freeze per-scenario final plan before algorithms; I/O adapter pending",
+      "arrivals": "all offered at relative t=0; stable task ID ordering"
+    },
+    {
+      "scenario_id": "h1-2",
+      "nodes": 4,
+      "mode": "dag",
+      "resource_profile": "low",
+      "trace_id": "intermittent-4",
+      "input_placement": "frozen seeded distributed logical input layout; future I/O runner gate",
+      "workload_template_path": "examples/workloads/dag_alibaba_sample.json",
+      "planned_task_count": 25,
+      "preparation": "G-1.3 whole-motif replication and profile materialization; freeze per-scenario final plan before algorithms; I/O adapter pending",
+      "arrivals": "all offered at relative t=0; stable task ID ordering"
+    },
+    {
+      "scenario_id": "h1-3",
+      "nodes": 6,
+      "mode": "dag",
+      "resource_profile": "medium",
+      "trace_id": "partition-6",
+      "input_placement": "frozen seeded distributed logical input layout; future I/O runner gate",
+      "workload_template_path": "examples/workloads/dag_alibaba_sample.json",
+      "planned_task_count": 25,
+      "preparation": "G-1.3 whole-motif replication and profile materialization; freeze per-scenario final plan before algorithms; I/O adapter pending",
+      "arrivals": "all offered at relative t=0; stable task ID ordering"
+    },
+    {
+      "scenario_id": "h1-4",
+      "nodes": 8,
+      "mode": "dag",
+      "resource_profile": "high",
+      "trace_id": "coordinator-loss-8",
+      "input_placement": "frozen seeded distributed logical input layout; future I/O runner gate",
+      "workload_template_path": "examples/workloads/dag_alibaba_sample.json",
+      "planned_task_count": 25,
+      "preparation": "G-1.3 whole-motif replication and profile materialization; freeze per-scenario final plan before algorithms; I/O adapter pending",
+      "arrivals": "all offered at relative t=0; stable task ID ordering"
+    }
+  ],
+  "treatments": [
+    {
+      "algorithm_id": "static"
+    },
+    {
+      "algorithm_id": "greedy"
+    },
+    {
+      "algorithm_id": "proposed"
+    }
+  ],
+  "independent_replications": 30,
+  "replication_seeds": [
+    42001,
+    42002,
+    42003,
+    42004,
+    42005,
+    42006,
+    42007,
+    42008,
+    42009,
+    42010,
+    42011,
+    42012,
+    42013,
+    42014,
+    42015,
+    42016,
+    42017,
+    42018,
+    42019,
+    42020,
+    42021,
+    42022,
+    42023,
+    42024,
+    42025,
+    42026,
+    42027,
+    42028,
+    42029,
+    42030
+  ],
+  "estimated_seconds_per_run_with_reset": 240,
+  "estimated_mib_per_run": 2,
+  "warmup_policy": "one extra excluded warm-up per scenario-treatment; failed-run evidence retained",
+  "estimate_status": "PROVISIONAL_NOT_MEASURED",
+  "applicability_gate": "runner + safety layer + complete prerequisites; H1 I/O readiness; HEFT connected DAG batch; CBBA convergence network; CC-OPI physical-state/time semantics; H3 negotiated crypto/authentication support"
+}

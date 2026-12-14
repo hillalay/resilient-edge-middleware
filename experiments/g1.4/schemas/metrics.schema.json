@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "g1.4.metrics.v1"
+    },
+    "hypothesis": {
+      "enum": [
+        "H1",
+        "H2",
+        "H3"
+      ]
+    },
+    "provenance": {
+      "enum": [
+        "SYNTHETIC_EXAMPLE",
+        "MEASURED"
+      ]
+    },
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "completion_ratio": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "completed_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offered_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "input_readiness_ratio": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "initial_missing_task_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "newly_ready_task_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "latency_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "status": {
+          "enum": [
+            "success",
+            "failed",
+            "timeout",
+            "fallback_full"
+          ]
+        }
+      },
+      "required": []
+    }
+  },
+  "required": [
+    "schema_version",
+    "hypothesis",
+    "provenance",
+    "experiment_id",
+    "metrics"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "hypothesis": {
+            "const": "H1"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "metrics": {
+            "required": [
+              "completion_ratio",
+              "completed_count",
+              "offered_count"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "completion_ratio": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "completed_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "offered_count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "hypothesis": {
+            "const": "H2"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "metrics": {
+            "required": [
+              "input_readiness_ratio",
+              "initial_missing_task_count",
+              "newly_ready_task_count"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "input_readiness_ratio": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "initial_missing_task_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "newly_ready_task_count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "hypothesis": {
+            "const": "H3"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "metrics": {
+            "required": [
+              "latency_ms",
+              "status"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "latency_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "status": {
+                "enum": [
+                  "success",
+                  "failed",
+                  "timeout",
+                  "fallback_full"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

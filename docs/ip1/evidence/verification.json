@@ -1,0 +1,148 @@
+{
+  "verification_date": "2026-12-14",
+  "base_commit": "950414092e84fa810f8812cffa4de871981653b1",
+  "baseline": {
+    "python312": 836,
+    "python313": 836,
+    "skips": 0
+  },
+  "new_verification": {
+    "python312_passed": 937,
+    "python313_passed": 937,
+    "new_test_cases": 101,
+    "skips": 0,
+    "test_modules": {
+      "test_budget.py": 16,
+      "test_contracts.py": 41,
+      "test_metrics.py": 44
+    },
+    "mypy_source_files": 32,
+    "ruff_scope_python_files": 8,
+    "coverage_statement_percent": 83.03081468974251,
+    "coverage_branch_percent": 81.88824662813101,
+    "coverage_combined_percent": 82.68271206339888,
+    "configuration_validation": "PASS",
+    "pre_commit": "PASS",
+    "json_yaml_schema_documentation_validation": "PASS"
+  },
+  "github_actions": {
+    "status": "PASS",
+    "verified_commit": "e13eb92ad5209e62c70dfb51369c27009204c07b",
+    "runs": [
+      {
+        "conclusion": "success",
+        "databaseId": 49346437995,
+        "event": "pull_request",
+        "headSha": "e13eb92ad5209e62c70dfb51369c27009204c07b",
+        "status": "completed",
+        "url": "https://github.com/hillalay/resilient-edge-middleware/actions/runs/49346437995"
+      },
+      {
+        "conclusion": "success",
+        "databaseId": 49346422259,
+        "event": "push",
+        "headSha": "e13eb92ad5209e62c70dfb51369c27009204c07b",
+        "status": "completed",
+        "url": "https://github.com/hillalay/resilient-edge-middleware/actions/runs/49346422259"
+      }
+    ],
+    "scope": "both Python versions; push and pull_request; actual completed CI, not inferred from local tests"
+  },
+  "g13_previous_evidence": {
+    "provenance": "PREVIOUS_G1.3_EVIDENCE_NOT_NEW_HYPOTHESIS_RESULTS",
+    "pilot_workflows": "54/54",
+    "executions": "720/720",
+    "fallback_median_ram_reduction_percent": 43.46,
+    "hash_verification": "PASS"
+  },
+  "scientific_runs_executed_for_g14": 0,
+  "market_research": "Prepared separately by user; no duplicate spreadsheet created",
+  "validation_summary": {
+    "status": "PASS",
+    "meaning": "offline contract validation only; no H1/H2/H3 experiment executed",
+    "json_files": 26,
+    "documentation_links": 95,
+    "matrices": {
+      "h1_extended": {
+        "scenarios": 4,
+        "treatments": 9,
+        "measured_runs_planned": 1080,
+        "warmup_runs_planned": 36,
+        "total_runs_including_warmup": 1116,
+        "estimated_seconds_excluding_warmup": 259200.0,
+        "estimated_seconds_including_warmup": 267840.0,
+        "estimated_mib_including_warmup": 2232.0
+      },
+      "h1_minimum": {
+        "scenarios": 4,
+        "treatments": 3,
+        "measured_runs_planned": 360,
+        "warmup_runs_planned": 12,
+        "total_runs_including_warmup": 372,
+        "estimated_seconds_excluding_warmup": 86400.0,
+        "estimated_seconds_including_warmup": 89280.0,
+        "estimated_mib_including_warmup": 744.0
+      },
+      "h2_extended": {
+        "scenarios": 3,
+        "treatments": 4,
+        "measured_runs_planned": 360,
+        "warmup_runs_planned": 12,
+        "total_runs_including_warmup": 372,
+        "estimated_seconds_excluding_warmup": 32400.0,
+        "estimated_seconds_including_warmup": 33480.0,
+        "estimated_mib_including_warmup": 372.0
+      },
+      "h2_minimum": {
+        "scenarios": 3,
+        "treatments": 2,
+        "measured_runs_planned": 180,
+        "warmup_runs_planned": 6,
+        "total_runs_including_warmup": 186,
+        "estimated_seconds_excluding_warmup": 16200.0,
+        "estimated_seconds_including_warmup": 16740.0,
+        "estimated_mib_including_warmup": 186.0
+      },
+      "h3_extended": {
+        "scenarios": 2,
+        "treatments": 6,
+        "measured_runs_planned": 360,
+        "warmup_runs_planned": 12,
+        "total_runs_including_warmup": 372,
+        "estimated_seconds_excluding_warmup": 21600.0,
+        "estimated_seconds_including_warmup": 22320.0,
+        "estimated_mib_including_warmup": 186.0
+      },
+      "h3_minimum": {
+        "scenarios": 2,
+        "treatments": 2,
+        "measured_runs_planned": 120,
+        "warmup_runs_planned": 4,
+        "total_runs_including_warmup": 124,
+        "estimated_seconds_excluding_warmup": 7200.0,
+        "estimated_seconds_including_warmup": 7440.0,
+        "estimated_mib_including_warmup": 62.0
+      }
+    },
+    "budget": {
+      "planned_budget_arithmetic": "PASS",
+      "planned_total_try": "11700.00",
+      "planned_remaining_try": "300.00",
+      "current_market_price_verification": "PENDING",
+      "current_total_try": null,
+      "current_remaining_try": null,
+      "hardware_compatibility": "PENDING",
+      "purchase_readiness": "PENDING",
+      "missing_quote_items": [
+        "sbc",
+        "mcu",
+        "power",
+        "cooling",
+        "storage",
+        "cables",
+        "meter"
+      ]
+    }
+  },
+  "detailed_logs": "results/g1.4/ (ignored)"
+}

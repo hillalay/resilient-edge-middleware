@@ -1,0 +1,19 @@
+{
+  "schema_version": "g1.4.resources.v1",
+  "provenance": "PLANNED",
+  "origin": "G-1.3 config profiles; not measured free resources",
+  "profiles": {
+    "low": {
+      "cpu_millicores": 500,
+      "memory_mib": 256
+    },
+    "medium": {
+      "cpu_millicores": 1000,
+      "memory_mib": 512
+    },
+    "high": {
+      "cpu_millicores": 2000,
+      "memory_mib": 1024
+    }
+  }
+}

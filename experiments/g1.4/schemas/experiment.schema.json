@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://resilient-edge-middleware.local/experiments/g1.4/experiment.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "g1.4.experiment.v1"
+    },
+    "metric_definitions_version": {
+      "const": "g1.4.metrics.v1"
+    },
+    "provenance": {
+      "enum": [
+        "PLANNED",
+        "SYNTHETIC_EXAMPLE",
+        "MEASURED"
+      ]
+    },
+    "execution_status": {
+      "enum": [
+        "NOT_EXECUTED",
+        "EXECUTED"
+      ]
+    },
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "hypothesis": {
+      "enum": [
+        "H1",
+        "H2",
+        "H3"
+      ]
+    },
+    "scenario_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "algorithm_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "replication_id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "pair_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "random_seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "network_trace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "network_trace_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "topology_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resource_profile": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "mixed"
+      ]
+    },
+    "security_configuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "classical",
+            "hybrid",
+            "pqc_only"
+          ]
+        },
+        "authentication": {
+          "const": "mutual"
+        },
+        "certificate_validation": {
+          "const": true
+        },
+        "revocation_policy": {
+          "const": "fresh-or-fail-closed"
+        },
+        "revocation_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "ticket_policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "early_data": {
+          "const": false
+        }
+      },
+      "required": [
+        "profile_id",
+        "kind",
+        "authentication",
+        "certificate_validation",
+        "revocation_policy",
+        "revocation_snapshot_sha256",
+        "ticket_policy",
+        "early_data"
+      ]
+    },
+    "measurement_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "clock_domain": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "start_ms",
+        "end_ms",
+        "clock_domain"
+      ]
+    },
+    "git_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "environment": {
+      "type": "object",
+      "minProperties": 1
+    },
+    "workload_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workload_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "initial_state_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "input_layout_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "offered_task_sequence_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "handshake_mode": {
+      "enum": [
+        "full",
+        "resumption"
+      ]
+    },
+    "evidence_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "schema_version",
+    "metric_definitions_version",
+    "provenance",
+    "execution_status",
+    "experiment_id",
+    "hypothesis",
+    "scenario_id",
+    "algorithm_id",
+    "replication_id",
+    "pair_id",
+    "random_seed",
+    "network_trace_id",
+    "network_trace_fingerprint",
+    "topology_id",
+    "resource_profile",
+    "security_configuration",
+    "measurement_window",
+    "git_commit",
+    "environment"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "hypothesis": {
+            "enum": [
+              "H1",
+              "H2"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "workload_id",
+          "workload_fingerprint",
+          "initial_state_fingerprint",
+          "input_layout_fingerprint",
+          "offered_task_sequence_fingerprint"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "hypothesis": {
+            "const": "H3"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "handshake_mode"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provenance": {
+            "const": "MEASURED"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "evidence_sha256"
+        ],
+        "properties": {
+          "execution_status": {
+            "const": "EXECUTED"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "execution_status": {
+            "const": "NOT_EXECUTED"
+          }
+        }
+      }
+    }
+  ]
+}
