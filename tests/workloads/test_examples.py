@@ -23,6 +23,11 @@ def test_committed_example_schema_common_model_and_roundtrip(path):
 
 def test_all_seven_deliverables_present():
     assert {path.stem for path in EXAMPLES} == {
-        "independent_small", "independent_medium", "dag_chain", "dag_fork_join",
-        "dag_alibaba_sample", "edge_low_resource", "risk1_fallback",
+        "independent_small",
+        "independent_medium",
+        "dag_chain",
+        "dag_fork_join",
+        "dag_alibaba_sample",
+        "edge_low_resource",
+        "risk1_fallback",
     }

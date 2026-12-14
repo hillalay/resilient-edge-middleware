@@ -3,24 +3,48 @@ import csv
 import io
 import json
 import tarfile
-from datetime import datetime
 
 import pytest
 
 from edge_middleware.models.task_definition import TaskDefinition
 from edge_middleware.models.task_dependencies import TaskDependencyError
 from edge_middleware.workloads.plan import (
-    PROFILES, calibrated_work, canonical, fallback, fingerprint, fit_calibration,
-    generate, ready_tasks, select_plan, synthetic_nodes, task_definitions, validate,
+    calibrated_work,
+    canonical,
+    fallback,
+    fingerprint,
+    fit_calibration,
+    generate,
+    ready_tasks,
+    select_plan,
+    synthetic_nodes,
+    task_definitions,
+    validate,
 )
 from edge_middleware.workloads.trace import (
-    TraceError, analyze, checksum, csv_rows, distribution, graph_statistics, parse_row, verify,
+    TraceError,
+    analyze,
+    checksum,
+    csv_rows,
+    distribution,
+    graph_statistics,
+    parse_row,
+    verify,
 )
 
 
 def row(name="M1", job="j1", **fields):
-    values = dict(name=name, instances="1", job=job, kind="1", status="Terminated",
-                  start="10", end="30", cpu="100", memory="0.2")
+    values = dict(
+        name=name,
+        instances="1",
+        job=job,
+        kind="1",
+        status="Terminated",
+        start="10",
+        end="30",
+        cpu="100",
+        memory="0.2",
+    )
     values.update(fields)
     return list(values.values())
 
@@ -37,18 +61,30 @@ def test_parse_units_and_instance_window():
     assert task["plan_mem_normalized"] == 0.25
 
 
-@pytest.mark.parametrize("fields,reason", [
-    ({"start": ""}, "missing_timestamp"), ({"end": ""}, "missing_timestamp"),
-    ({"start": "0"}, "trace_boundary_timestamp"), ({"end": "0"}, "trace_boundary_timestamp"),
-    ({"end": "9"}, "negative_duration"), ({"end": "10"}, "zero_duration"),
-    ({"status": "Failed"}, "invalid_status"), ({"name": ""}, "missing_id"),
-    ({"job": ""}, "missing_id"), ({"cpu": "nan"}, "invalid_cpu_or_instances"),
-    ({"cpu": "inf"}, "invalid_cpu_or_instances"), ({"memory": "101"}, "invalid_normalized_memory"),
-    ({"memory": "-1"}, "invalid_normalized_memory"), ({"memory": "NaN"}, "invalid_normalized_memory"),
-    ({"instances": "0"}, "invalid_cpu_or_instances"), ({"start": "a"}, "invalid_number"),
-    ({"name": "garbage"}, "invalid_task_name"), ({"name": "M1_1"}, "self_dependency"),
-    ({"name": "R2_1_1"}, "duplicate_dependency"),
-])
+@pytest.mark.parametrize(
+    "fields,reason",
+    [
+        ({"start": ""}, "missing_timestamp"),
+        ({"end": ""}, "missing_timestamp"),
+        ({"start": "0"}, "trace_boundary_timestamp"),
+        ({"end": "0"}, "trace_boundary_timestamp"),
+        ({"end": "9"}, "negative_duration"),
+        ({"end": "10"}, "zero_duration"),
+        ({"status": "Failed"}, "invalid_status"),
+        ({"name": ""}, "missing_id"),
+        ({"job": ""}, "missing_id"),
+        ({"cpu": "nan"}, "invalid_cpu_or_instances"),
+        ({"cpu": "inf"}, "invalid_cpu_or_instances"),
+        ({"memory": "101"}, "invalid_normalized_memory"),
+        ({"memory": "-1"}, "invalid_normalized_memory"),
+        ({"memory": "NaN"}, "invalid_normalized_memory"),
+        ({"instances": "0"}, "invalid_cpu_or_instances"),
+        ({"start": "a"}, "invalid_number"),
+        ({"name": "garbage"}, "invalid_task_name"),
+        ({"name": "M1_1"}, "self_dependency"),
+        ({"name": "R2_1_1"}, "duplicate_dependency"),
+    ],
+)
 def test_invalid_rows(fields, reason):
     with pytest.raises(TraceError, match=reason):
         parse_row(row(**fields))
@@ -73,10 +109,14 @@ def test_real_naming_rules_and_job_isolation():
     assert graph["order"].index("j1/3") < graph["order"].index("j1/5")
 
 
-@pytest.mark.parametrize("names,reason", [
-    (["M1", "R1"], "duplicate_task_id"), (["M1_2"], "missing_dependency"),
-    (["M1_2", "R2_1"], "cycle"),
-])
+@pytest.mark.parametrize(
+    "names,reason",
+    [
+        (["M1", "R1"], "duplicate_task_id"),
+        (["M1_2"], "missing_dependency"),
+        (["M1_2", "R2_1"], "cycle"),
+    ],
+)
 def test_invalid_dags(names, reason):
     with pytest.raises(TraceError, match=reason):
         graph_statistics([parse_row(row(name)) for name in names])
@@ -141,7 +181,17 @@ def test_job_hash_sampling_reproducible_and_not_first_rows(tmp_path):
     assert any(int(j["job_id"][1:]) > 80 for j in first["jobs"])
 
 
-@pytest.mark.parametrize("shape", ["independent", "chain", "fork", "join", "fork_join", "multilevel"])
+def test_selected_sample_memory_bound_fails_explicitly(tmp_path):
+    path = tmp_path / "fixture.csv"
+    with path.open("w") as stream:
+        csv.writer(stream).writerows([row(job=f"j{i}") for i in range(5)])
+    with pytest.raises(TraceError, match="sample_size_limit"):
+        analyze(path, sample_modulus=1, max_selected_rows=3)
+
+
+@pytest.mark.parametrize(
+    "shape", ["independent", "chain", "fork", "join", "fork_join", "multilevel"]
+)
 def test_shapes_shared_model_readiness_and_determinism(shape):
     workload = plan(shape)
     definitions = validate(workload)
@@ -161,7 +211,7 @@ def test_independent_dag_pair_compute_and_priorities_equal():
     nodes = synthetic_nodes()
     dag = generate(nodes, source={"kind": "synthetic"})
     independent = generate(nodes, source={"kind": "synthetic"}, mode="independent")
-    for left, right in zip(dag["tasks"], independent["tasks"]):
+    for left, right in zip(dag["tasks"], independent["tasks"], strict=True):
         assert left["benchmark"] == right["benchmark"]
         definition = copy.deepcopy(left["definition"])
         definition["dependency_task_ids"] = []
@@ -172,10 +222,14 @@ def test_fallback_preserves_graph_separately_reduces_memory_and_work():
     normal = plan()
     reduced = fallback(normal)
     assert fingerprint(normal) != fingerprint(reduced)
-    for left, right in zip(normal["tasks"], reduced["tasks"]):
+    for left, right in zip(normal["tasks"], reduced["tasks"], strict=True):
         assert left["definition"]["task_id"] == right["definition"]["task_id"]
-        assert left["definition"]["dependency_task_ids"] == right["definition"]["dependency_task_ids"]
-        assert right["benchmark"]["configured_memory_mib"] < left["benchmark"]["configured_memory_mib"]
+        assert (
+            left["definition"]["dependency_task_ids"] == right["definition"]["dependency_task_ids"]
+        )
+        assert (
+            right["benchmark"]["configured_memory_mib"] < left["benchmark"]["configured_memory_mib"]
+        )
         assert right["benchmark"]["configured_cpu_work"] < left["benchmark"]["configured_cpu_work"]
     assert not normal["config"]["fallback"]
     selected, triggers = select_plan(normal, {"oom": True})
@@ -184,19 +238,28 @@ def test_fallback_preserves_graph_separately_reduces_memory_and_work():
 
 
 def test_calibration_fit_and_unattainable_target():
-    samples = [{"configured_cpu_work": work, "measured_duration_seconds": 0.5 + work * .01, "success": True}
-               for work in (10, 50, 100)]
+    samples = [
+        {
+            "configured_cpu_work": work,
+            "measured_duration_seconds": 0.5 + work * 0.01,
+            "success": True,
+        }
+        for work in (10, 50, 100)
+    ]
     model = fit_calibration(samples)
-    assert model["seconds_per_work"] == pytest.approx(.01)
+    assert model["seconds_per_work"] == pytest.approx(0.01)
     assert calibrated_work(1, model) == 50
-    assert calibrated_work(.1, model) == 1
+    assert calibrated_work(0.1, model) == 1
     assert model["rmse_seconds"] < 1e-10
     samples[0]["success"] = False
     with pytest.raises(ValueError):
         fit_calibration(samples)
 
 
-@pytest.mark.parametrize("mutation", ["cpu", "ram", "memory", "cycle", "duplicate", "unknown_field", "nan", "negative_work"])
+@pytest.mark.parametrize(
+    "mutation",
+    ["cpu", "ram", "memory", "cycle", "duplicate", "unknown_field", "nan", "negative_work"],
+)
 def test_validation_rejects_incompatible_replay(mutation):
     workload = plan()
     first = workload["tasks"][0]
@@ -207,7 +270,9 @@ def test_validation_rejects_incompatible_replay(mutation):
     elif mutation == "memory":
         first["benchmark"]["configured_memory_mib"] = 9999
     elif mutation == "cycle":
-        first["definition"]["dependency_task_ids"] = [workload["tasks"][-1]["definition"]["task_id"]]
+        first["definition"]["dependency_task_ids"] = [
+            workload["tasks"][-1]["definition"]["task_id"]
+        ]
     elif mutation == "duplicate":
         workload["tasks"].append(copy.deepcopy(first))
     elif mutation == "unknown_field":

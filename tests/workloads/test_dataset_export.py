@@ -2,10 +2,10 @@ import json
 from pathlib import Path
 
 import pytest
+from experiments.g13.export_dataset import export_dataset
 from jsonschema import Draft202012Validator
 
 from edge_middleware.workloads.trace import analyze, checksum
-from experiments.g13.export_dataset import export_dataset
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,7 +22,9 @@ def test_versioned_candidate_export_replay_and_no_quality_gate_claim(tmp_path):
     assert first["release_status"] == "candidate-awaiting-G1.5"
     assert first["task_count"] == 2 and first["job_count"] == 1
     schema = json.loads((ROOT / "schemas/workloads/trace-task.g13.schema.json").read_text())
-    records = [json.loads(line) for line in (tmp_path / "first/tasks.jsonl").read_text().splitlines()]
+    records = [
+        json.loads(line) for line in (tmp_path / "first/tasks.jsonl").read_text().splitlines()
+    ]
     for record in records:
         Draft202012Validator(schema).validate(record)
         assert record["end_time"] - record["start_time"] == record["original_duration_seconds"]

@@ -13,16 +13,20 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from pilot import measured_plan, run, write
+
 from edge_middleware.workloads.plan import fingerprint, select_plan, validate
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def preflight(analysis, models, output, image):
-    directory = output / ("preflight-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:8])
+    directory = output / (
+        "preflight-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:8]
+    )
     directory.mkdir(parents=True, exist_ok=False)
     normal = measured_plan(analysis, 5, "dag", "low", models)
     # Admitted statically, but intentionally underestimates interpreter/worker
@@ -41,14 +45,29 @@ def preflight(analysis, models, output, image):
     observed_oom = bool(probe.get("oom_count", 0) or probe.get("docker_oom_killed"))
     if probe["success"] or not observed_oom:
         raise RuntimeError("expected real cgroup OOM was not observed")
-    selected, triggers = select_plan(normal, {"oom": observed_oom, "timeout": bool(probe.get("timeout_count", 0))})
+    selected, triggers = select_plan(
+        normal, {"oom": observed_oom, "timeout": bool(probe.get("timeout_count", 0))}
+    )
     write(directory / "selected.json", selected)
-    before = [(r["definition"]["task_id"], r["definition"]["dependency_task_ids"]) for r in normal["tasks"]]
-    after = [(r["definition"]["task_id"], r["definition"]["dependency_task_ids"]) for r in selected["tasks"]]
+    before = [
+        (r["definition"]["task_id"], r["definition"]["dependency_task_ids"])
+        for r in normal["tasks"]
+    ]
+    after = [
+        (r["definition"]["task_id"], r["definition"]["dependency_task_ids"])
+        for r in selected["tasks"]
+    ]
     assert before == after
-    decision = {"normal_fingerprint": fingerprint(normal), "selected_fingerprint": fingerprint(selected),
-                "triggers": triggers, "preflight_run_id": probe["run_id"], "dag_preserved": before == after,
-                "selection_before_algorithm_comparison": True, "source": normal["source"], "runs": []}
+    decision = {
+        "normal_fingerprint": fingerprint(normal),
+        "selected_fingerprint": fingerprint(selected),
+        "triggers": triggers,
+        "preflight_run_id": probe["run_id"],
+        "dag_preserved": before == after,
+        "selection_before_algorithm_comparison": True,
+        "source": normal["source"],
+        "runs": [],
+    }
     write(directory / "decision.json", decision)
     for repeat in range(1, 4):
         for mode in ("independent", "dag"):
@@ -59,7 +78,13 @@ def preflight(analysis, models, output, image):
                 for record in plan["tasks"]:
                     record["definition"]["dependency_task_ids"] = []
             result = run(plan, directory, image, stage="preflight-selected", repeat=repeat)
-            decision["runs"].append({"run_id": result["run_id"], "success": result["success"], "workload_hash": result["workload_hash"]})
+            decision["runs"].append(
+                {
+                    "run_id": result["run_id"],
+                    "success": result["success"],
+                    "workload_hash": result["workload_hash"],
+                }
+            )
             write(directory / "decision.json", decision)
             if not result["success"]:
                 raise RuntimeError("selected fallback failed")
@@ -83,4 +108,9 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, default=Path("results/g13"))
     parser.add_argument("--image", default="g13-wfbench:1.6")
     args = parser.parse_args()
-    preflight(json.loads(args.analysis.read_text()), json.loads(args.calibration.read_text()), args.output, args.image)
+    preflight(
+        json.loads(args.analysis.read_text()),
+        json.loads(args.calibration.read_text()),
+        args.output,
+        args.image,
+    )

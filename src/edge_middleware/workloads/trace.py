@@ -12,9 +12,11 @@ import tarfile
 import tempfile
 import urllib.request
 from collections import Counter
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path, PurePosixPath
+from typing import Any
 from urllib.parse import quote
 
 TRACE_URL = "https://aliopentrace.oss-cn-beijing.aliyuncs.com/v2018Traces/batch_task.tar.gz"
@@ -25,17 +27,17 @@ class TraceError(ValueError):
     """A rejected record/job, classified by its reason string."""
 
 
-def checksum(path):
+def checksum(path: str | Path) -> str:
     with Path(path).open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def verify(path, expected):
+def verify(path: str | Path, expected: str) -> None:
     if checksum(path) != expected:
         raise TraceError("checksum_mismatch")
 
 
-def download(destination):
+def download(destination: str | Path) -> Path:
     """Use a verified cache; publish only a complete, verified download."""
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -57,7 +59,7 @@ def download(destination):
 
 
 @contextmanager
-def csv_rows(path, expected_sha256=None):
+def csv_rows(path: str | Path, expected_sha256: str | None = None) -> Iterator[Iterator[list[str]]]:
     """Read one safe regular CSV member without extracting anything to disk."""
     path = Path(path)
     if expected_sha256 is not None:
@@ -76,7 +78,10 @@ def csv_rows(path, expected_sha256=None):
                 if not member.isfile() or name.name != "batch_task.csv" or found:
                     raise TraceError("unexpected_archive_member")
                 found = True
-                with archive.extractfile(member) as binary:
+                binary = archive.extractfile(member)
+                if binary is None:
+                    raise TraceError("missing_csv_stream")
+                with binary:
                     with io.TextIOWrapper(binary, encoding="utf-8", newline="") as text:
                         yield csv.reader(text)
             if not found:
@@ -86,23 +91,23 @@ def csv_rows(path, expected_sha256=None):
             yield csv.reader(stream)
 
 
-def global_id(job, number):
+def global_id(job: str, number: str | int) -> str:
     return f"{quote(job, safe='')}/{quote(str(number), safe='')}"
 
 
-def parse_row(row):
+def parse_row(row: list[str]) -> dict[str, Any]:
     if len(row) != 9:
         raise TraceError("malformed_row")
-    name, instances, job, kind, status, start, end, cpu, mem = row
+    name, raw_instances, job, kind, status, raw_start, raw_end, raw_cpu, raw_mem = row
     if not job.strip() or not name.strip():
         raise TraceError("missing_id")
     if status != "Terminated":
         raise TraceError("invalid_status")
-    if not start or not end:
+    if not raw_start or not raw_end:
         raise TraceError("missing_timestamp")
     try:
-        start, end = int(start), int(end)
-        instances, cpu, mem = int(instances), float(cpu), float(mem)
+        start, end = int(raw_start), int(raw_end)
+        instances, cpu, mem = int(raw_instances), float(raw_cpu), float(raw_mem)
     except ValueError as error:
         raise TraceError("invalid_number") from error
     if start <= 0 or end <= 0:
@@ -129,14 +134,20 @@ def parse_row(row):
     if task_id in dependencies:
         raise TraceError("self_dependency")
     return {
-        "task_id": task_id, "job_id": job, "task_name": name,
-        "dependencies": dependencies, "original_duration_seconds": end - start,
-        "start_time": start, "instance_num": instances, "task_type": kind,
-        "plan_cpu": cpu, "plan_mem_normalized": mem,
+        "task_id": task_id,
+        "job_id": job,
+        "task_name": name,
+        "dependencies": dependencies,
+        "original_duration_seconds": end - start,
+        "start_time": start,
+        "instance_num": instances,
+        "task_type": kind,
+        "plan_cpu": cpu,
+        "plan_mem_normalized": mem,
     }
 
 
-def graph_statistics(nodes):
+def graph_statistics(nodes: list[dict[str, Any]]) -> dict[str, Any]:
     by_id = {n["task_id"]: n for n in nodes}
     if len(by_id) != len(nodes):
         raise TraceError("duplicate_task_id")
@@ -149,8 +160,9 @@ def graph_statistics(nodes):
         order = list(TopologicalSorter(graph).static_order())
     except CycleError as error:
         raise TraceError("cycle") from error
-    children = {key: [] for key in graph}
-    levels, critical = {}, {}
+    children: dict[str, list[str]] = {key: [] for key in graph}
+    levels: dict[str, int] = {}
+    critical: dict[str, float] = {}
     for key in order:
         for parent in graph[key]:
             children[parent].append(key)
@@ -159,43 +171,69 @@ def graph_statistics(nodes):
             (critical[p] for p in graph[key]), default=0
         )
     return {
-        "order": order, "children": children, "in_degree": {k: len(v) for k, v in graph.items()},
+        "order": order,
+        "children": children,
+        "in_degree": {k: len(v) for k, v in graph.items()},
         "out_degree": {k: len(v) for k, v in children.items()},
         "roots": sorted(k for k, v in graph.items() if not v),
         "leaves": sorted(k for k, v in children.items() if not v),
-        "edges": sum(map(len, graph.values())), "depth": max(levels.values(), default=0),
+        "edges": sum(map(len, graph.values())),
+        "depth": max(levels.values(), default=0),
         "level_width": max(Counter(levels.values()).values(), default=0),
         "critical_path_seconds": max(critical.values(), default=0),
     }
 
 
-def distribution(values):
+def distribution(values: Iterable[float]) -> dict[str, int | float]:
     values = sorted(values)
     if not values:
         return {"count": 0}
+
     def percentile(p):
         index = (len(values) - 1) * p
         lo, hi = math.floor(index), math.ceil(index)
         return values[lo] + (values[hi] - values[lo]) * (index - lo)
+
     return {
-        "count": len(values), "min": values[0], "max": values[-1],
-        "mean": statistics.mean(values), "median": statistics.median(values),
+        "count": len(values),
+        "min": values[0],
+        "max": values[-1],
+        "mean": statistics.mean(values),
+        "median": statistics.median(values),
         "stddev_population": statistics.pstdev(values),
         **{f"p{p}": percentile(p / 100) for p in (50, 90, 95, 99)},
     }
 
 
-def analyze(path, *, seed=42, sample_modulus=1000, expected_sha256=None, max_job_tasks=10000):
+def analyze(
+    path: str | Path,
+    *,
+    seed: int = 42,
+    sample_modulus: int = 1000,
+    expected_sha256: str | None = None,
+    max_job_tasks: int = 10000,
+    max_selected_rows: int = 200000,
+) -> dict[str, Any]:
     """Select whole jobs by SHA-256(seed, job) modulo N, independent of row order.
 
     All selected records are spooled to SQLite, not grouped by adjacency. RAM is
     bounded by one job plus selected sample statistics; disk by selected rows.
     No first-N truncation is used. Rejected jobs are excluded in their entirety.
     """
-    if type(sample_modulus) is not int or sample_modulus < 1 or max_job_tasks < 1:
+    if (
+        type(sample_modulus) is not int
+        or sample_modulus < 1
+        or max_job_tasks < 1
+        or type(max_selected_rows) is not int
+        or max_selected_rows < 1
+    ):
         raise ValueError("positive sampling modulus and job cap required")
-    counters, reasons, job_reasons = Counter(), Counter(), Counter()
-    jobs, valid_nodes, graphs = [], [], []
+    counters: Counter[str] = Counter()
+    reasons: Counter[str] = Counter()
+    job_reasons: Counter[str] = Counter()
+    jobs: list[dict[str, Any]] = []
+    valid_nodes: list[dict[str, Any]] = []
+    graphs: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory(prefix="g13-grouping-") as temporary:
         with sqlite3.connect(str(Path(temporary) / "jobs.sqlite")) as db:
             db.execute("CREATE TABLE rows (job TEXT, payload TEXT)")
@@ -210,10 +248,14 @@ def analyze(path, *, seed=42, sample_modulus=1000, expected_sha256=None, max_job
                     if int.from_bytes(digest[:8], "big") % sample_modulus:
                         continue
                     counters["selected_rows"] += 1
+                    if counters["selected_rows"] > max_selected_rows:
+                        raise TraceError(
+                            "sample_size_limit: increase sample_modulus or explicit max_selected_rows"
+                        )
                     db.execute("INSERT INTO rows VALUES (?, ?)", (job, json.dumps(row)))
             db.execute("CREATE INDEX job_idx ON rows(job)")
             db.commit()
-            for (job, size) in db.execute("SELECT job, count(*) FROM rows GROUP BY job ORDER BY job"):
+            for job, size in db.execute("SELECT job, count(*) FROM rows GROUP BY job ORDER BY job"):
                 counters["selected_jobs"] += 1
                 if size > max_job_tasks:
                     job_reasons["job_size_limit"] += 1
@@ -244,11 +286,20 @@ def analyze(path, *, seed=42, sample_modulus=1000, expected_sha256=None, max_job
                 jobs.append({"job_id": job, "tasks": nodes, "graph": graph})
                 valid_nodes.extend(nodes)
     return {
-        "source": {"kind": "alibaba-v2018" if expected_sha256 == TRACE_SHA256 else "offline-fixture",
-                   "sha256": checksum(path), "url": TRACE_URL if expected_sha256 == TRACE_SHA256 else None},
-        "sampling": {"seed": seed, "modulus": sample_modulus, "method": "whole-job-sha256-modulo",
-                     "max_job_tasks": max_job_tasks},
-        "counts": dict(counters), "row_exclusion_reasons": dict(reasons),
+        "source": {
+            "kind": "alibaba-v2018" if expected_sha256 == TRACE_SHA256 else "offline-fixture",
+            "sha256": checksum(path),
+            "url": TRACE_URL if expected_sha256 == TRACE_SHA256 else None,
+        },
+        "sampling": {
+            "seed": seed,
+            "modulus": sample_modulus,
+            "method": "whole-job-sha256-modulo",
+            "max_job_tasks": max_job_tasks,
+            "max_selected_rows": max_selected_rows,
+        },
+        "counts": dict(counters),
+        "row_exclusion_reasons": dict(reasons),
         "job_exclusion_reasons": dict(job_reasons),
         "distributions": {
             "duration_seconds": distribution([n["original_duration_seconds"] for n in valid_nodes]),
@@ -258,5 +309,6 @@ def analyze(path, *, seed=42, sample_modulus=1000, expected_sha256=None, max_job
             "memory_normalized": distribution([n["plan_mem_normalized"] for n in valid_nodes]),
             "dependencies": distribution([len(n["dependencies"]) for n in valid_nodes]),
             "dag_depth": distribution([g["depth"] for g in graphs]),
-        }, "jobs": jobs,
+        },
+        "jobs": jobs,
     }

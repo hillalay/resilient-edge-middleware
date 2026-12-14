@@ -30,9 +30,11 @@ if kind == "cpu":
             record.update(returncode=125, error="memory_allocation_gate_timeout")
             path.write_text(json.dumps(record))
             sys.exit(125)
-        time.sleep(.005)
+        time.sleep(0.005)
     record["cpu_released_monotonic"] = time.monotonic()
-result = subprocess.run(["/usr/local/bin/stress-ng-real", *arguments, "--metrics-brief", "--verbose"])
+result = subprocess.run(
+    ["/usr/local/bin/stress-ng-real", *arguments, "--metrics-brief", "--verbose"]
+)
 record.update(returncode=result.returncode, ended_monotonic=time.monotonic())
 temporary = path.with_suffix(".tmp")
 temporary.write_text(json.dumps(record))
