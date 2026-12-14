@@ -1,10 +1,10 @@
 """Require the shared routine assignment engine in the integrated main."""
 
 from edge_middleware import routine_assignment
-
 from edge_middleware.models.ownership import RoutineClaimRef
 from edge_middleware.models.task_lifecycle import TaskStatus
 from edge_middleware.workloads.plan import generate, ready_tasks, synthetic_nodes, task_definitions
+
 
 def test_generated_definitions_pass_real_assignment_and_execution_contract():
     plan = generate(synthetic_nodes(), source={"kind": "synthetic"})
