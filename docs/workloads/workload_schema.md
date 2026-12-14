@@ -2,7 +2,7 @@
 
 Şema sürümü: `g13.v1`.
 
-Şema: `schemas/workloads/g13.schema.json`. Örnekler: `examples/workloads/`.
+Şema: `schemas/workloads/g1.3.schema.json`. Örnekler: `examples/workloads/`.
 Plan zarfı `schema_version`, `workload_id`, `seed`, `source`, `config`, `tasks`
 alanlarından oluşur. Runtime durum, sahiplik, completion veya execution ID
 planın parçası değildir. Her task kaydı üç bölüm taşır:
@@ -45,3 +45,9 @@ aynı planı üretir; yeniden ölçülen kalibrasyon doğal olarak yeni plan ür
 `workload_id` okunabilir aile etiketidir; farklı profil/konfigürasyonlar aynı
 etiketi kullanabilir. Kesin plan kimliği fingerprint'tir. Deney ve atama
 karşılaştırmalarında workload_id tek başına eşitlik kanıtı olarak kullanılmaz.
+
+Şema dosya adları G-1.3 görev kimliğine uyarlanmıştır. `$id` URI değerleri ve
+`g13.v1` / `g13.trace.v1` sürüm kimlikleri korunur. Eski dosya yollarının
+güncel karşılıkları `schemas/workloads/schema_locations.json` içindedir.
+Bu tablo, eski yolları içeren tarihsel manifestleri okumak için kullanılır;
+ölçüm kanıtları ve fingerprint içeren manifestler yeniden yazılmaz.

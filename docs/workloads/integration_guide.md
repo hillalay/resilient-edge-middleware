@@ -85,11 +85,13 @@ Sürümlü dataset adayını hazırlamak için:
 
 Dizin mevcutsa üstüne yazılmaz. `tasks.jsonl` (12.794 kayıt), `jobs.jsonl`
 (3.491 kayıt), `cleaning_decisions.json` ve `manifest.json` üretilir.
-`schemas/workloads/trace-task.g13.schema.json` kayıt şeklini; manifest sürümü,
+`schemas/workloads/trace-task.g1.3.schema.json` kayıt şeklini; manifest sürümü,
 birimleri, kaynak/seçim yöntemini ve dosya hash'lerini tanımlar. End time,
 korunan start_time + duration ile geri oluşturulur. JSONL sırası kararlıdır.
 Dosyalar büyük olduğundan Git dışında tutulur; küçük manifest kanıtı
-`evidence/dataset_candidate_manifest.json` içindedir. Bu paket
+`evidence/dataset_candidate_manifest.json` içindedir. Tarihsel manifestteki
+`record_schema` yolu, `schemas/workloads/schema_locations.json` eşlemesiyle
+güncel dosyaya çözülür; yeni export doğrudan güncel yolu yazar. Bu paket
 `candidate-awaiting-G1.5`, `quality_gate_approved=false` olarak etiketlidir.
 G-1.3 ön filtreleri ekip kalite kapısının yerine geçmez. Sıla'nın schema,
 eksik/duplicate, birim, zaman, DAG, referans ve hash kontrolleri ile verdiği

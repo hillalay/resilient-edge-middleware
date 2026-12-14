@@ -12,7 +12,7 @@ from edge_middleware.workloads.plan import fingerprint, validate
 
 ROOT = Path(__file__).resolve().parents[2]
 
-schema = json.loads((ROOT / "schemas/workloads/g13.schema.json").read_text())
+schema = json.loads((ROOT / "schemas/workloads/g1.3.schema.json").read_text())
 checker = Draft202012Validator(schema, format_checker=FormatChecker())
 for path in sorted((ROOT / "examples/workloads").glob("*.json")):
     plan = json.loads(path.read_text())

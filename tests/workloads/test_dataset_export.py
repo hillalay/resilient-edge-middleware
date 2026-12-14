@@ -21,7 +21,7 @@ def test_versioned_candidate_export_replay_and_no_quality_gate_claim(tmp_path):
     assert first["quality_gate_approved"] is False
     assert first["release_status"] == "candidate-awaiting-G1.5"
     assert first["task_count"] == 2 and first["job_count"] == 1
-    schema = json.loads((ROOT / "schemas/workloads/trace-task.g13.schema.json").read_text())
+    schema = json.loads((ROOT / first["record_schema"]).read_text())
     records = [
         json.loads(line) for line in (tmp_path / "first/tasks.jsonl").read_text().splitlines()
     ]

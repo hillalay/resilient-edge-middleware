@@ -1,5 +1,5 @@
 {
-  "acceptance.json": "087b4cf7e962cd7ed0bcaa562976f4c80aaeecc9681cde81098e44c657c54edc",
+  "acceptance.json": "a5f806619095b729e0779e5b5074e1ef695cbfc0e703e3dd0c8d966f70805480",
   "calibration.json": "8edf38822bff21729be1e8e20bc7073fb37a3a01170b7ea3dd820bab91932a26",
   "combined_coverage.json": "76a9ea115a6d14ce6066c07318e0c2dab8c77f07ce877c49f781280f4b21a01f",
   "combined_format.txt": "a03533dcde31495ca31fdb2c61303f52ed3a788d3a96aae552082ead20dcaf04",
@@ -19,7 +19,7 @@
   "figures/independent_dag_makespan.svg": "a740bc0b4cf67647c1bba2ca6c9dffb00c173e7881689c7799a0a1917c5fb57b",
   "figures/peak_memory.svg": "99575caed32944f33a6917719c5f8828a628f6692b723df082580327be592be5",
   "figures/risk1_comparison.svg": "e7678a9d855521ca1412df965e611ac5a2645ddebe5cd5cd0e79f6deae79bbe1",
-  "g13_mypy_before_infrastructure.txt": "b112a5599d23cab0024fd2138eeb13b4a7bf4f43831b6b1640c3337a6fdd816c",
+  "g1.3_mypy_before_infrastructure.txt": "b112a5599d23cab0024fd2138eeb13b4a7bf4f43831b6b1640c3337a6fdd816c",
   "pilot_summary.csv": "56b590b198462d1ad7e28a53e46428f7551f2bac162b0b4a5113a81bd7245e67",
   "pilot_summary.json": "b21d005f61f91db3883d37e1a8fd37a708c02a79985d1326474322d21635503b",
   "pr5_integration_earlier.txt": "76fb4ebff5f3dbf513a6969426d8e2a169ac57c1307d824ce05cfc435a47d4c6",

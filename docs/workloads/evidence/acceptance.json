@@ -135,7 +135,7 @@
     "criterion": "AC-23",
     "description": "Ekip teslim rehberi",
     "status": "PASS",
-    "evidence": "integration_guide.md; g13_handover.md teslim mesajı"
+    "evidence": "integration_guide.md; g1.3_handover.md teslim mesajı"
   },
   {
     "criterion": "AC-24",

@@ -53,7 +53,7 @@ def export_dataset(analysis: dict[str, Any], output: Path) -> dict[str, Any]:
         "release_status": "candidate-awaiting-G1.5",
         "quality_gate_owner": "G-1.5 / Zehra Sıla Özdizlekli",
         "quality_gate_approved": False,
-        "record_schema": "schemas/workloads/trace-task.g13.schema.json",
+        "record_schema": "schemas/workloads/trace-task.g1.3.schema.json",
         "source": analysis["source"],
         "sampling": analysis["sampling"],
         "task_count": count,

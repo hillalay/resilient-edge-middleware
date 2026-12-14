@@ -12,7 +12,7 @@ EXAMPLES = sorted((ROOT / "examples/workloads").glob("*.json"))
 
 @pytest.mark.parametrize("path", EXAMPLES, ids=lambda path: path.stem)
 def test_committed_example_schema_common_model_and_roundtrip(path):
-    schema = json.loads((ROOT / "schemas/workloads/g13.schema.json").read_text())
+    schema = json.loads((ROOT / "schemas/workloads/g1.3.schema.json").read_text())
     workload = json.loads(path.read_text())
     Draft202012Validator(schema, format_checker=FormatChecker()).validate(workload)
     definitions = validate(workload)
