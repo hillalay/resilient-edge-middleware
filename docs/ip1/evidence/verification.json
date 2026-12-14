@@ -25,7 +25,29 @@
     "pre_commit": "PASS",
     "json_yaml_schema_documentation_validation": "PASS"
   },
-  "github_actions": "PENDING",
+  "github_actions": {
+    "status": "PASS",
+    "verified_commit": "e13eb92ad5209e62c70dfb51369c27009204c07b",
+    "runs": [
+      {
+        "conclusion": "success",
+        "databaseId": 49346437995,
+        "event": "pull_request",
+        "headSha": "e13eb92ad5209e62c70dfb51369c27009204c07b",
+        "status": "completed",
+        "url": "https://github.com/hillalay/resilient-edge-middleware/actions/runs/49346437995"
+      },
+      {
+        "conclusion": "success",
+        "databaseId": 49346422259,
+        "event": "push",
+        "headSha": "e13eb92ad5209e62c70dfb51369c27009204c07b",
+        "status": "completed",
+        "url": "https://github.com/hillalay/resilient-edge-middleware/actions/runs/49346422259"
+      }
+    ],
+    "scope": "both Python versions; push and pull_request; actual completed CI, not inferred from local tests"
+  },
   "g13_previous_evidence": {
     "provenance": "PREVIOUS_G1.3_EVIDENCE_NOT_NEW_HYPOTHESIS_RESULTS",
     "pilot_workflows": "54/54",

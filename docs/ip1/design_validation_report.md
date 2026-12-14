@@ -64,7 +64,9 @@ Karar t'ye kadar bilinen immutable veya yaş denetimli bilgiye dayanır.
 23 temel bilgi türü, UAV'ye özgü ek alanlar ve altı yasak gelecek bilgi türü
 JSON ve [matriste](decision_time_information.md) tanımlıdır. Free global state,
 gelecekteki task/network olayı ve henüz ölçülmemiş gerçek süre kullanılamaz.
-Tahmin lineage metadata'sı training/past-only olmalıdır.
+Tahmin lineage metadata'sı training/past-only olmalıdır. G-1.3
+ResourceRequirements.estimated_compute_ms alanı da replay-türevi olabildiği
+için ham domain nesnesi algoritmaya açılmaz; bağımsız prior cost tablosu gerekir.
 
 ## 9. Önerilen yaklaşım
 

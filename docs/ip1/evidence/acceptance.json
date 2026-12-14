@@ -170,7 +170,7 @@
   {
     "criterion": "AC-29",
     "description": "GitHub Actions",
-    "status": "PENDING",
+    "status": "PASS",
     "evidence": "g1.4_handover.md"
   }
 ]

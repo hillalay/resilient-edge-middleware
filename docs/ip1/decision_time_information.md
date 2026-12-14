@@ -77,6 +77,14 @@ setup maliyeti olarak raporlanır; runtime yenileme maliyeti ölçüm penceresin
 
 Alibaba `trace.original_duration_seconds`, replay yükü hazırlayan evaluator'a
 aittir. Algoritmaya plan JSON'unun trace/benchmark bölümü ham olarak verilmez.
+G-1.3 `ResourceRequirements.estimated_compute_ms` alanı da replay hedefinden,
+dolayısıyla gerçek trace penceresinden türetilmiş olabilir. Alan adında
+estimated geçmesi onu sızıntısız bir prior tahmin yapmaz. Bu alan doğrudan
+karşılaştırıcılara sunulamaz. Execution planı ve fingerprint'i korunurken
+algoritmaya yalnız izinli kimlik/constraint alanları ve ayrı training-only
+maliyet tablosu açılmalıdır; ham TaskDefinition nesnesini bütün alanlarıyla
+iletmek de bu protokolü ihlal eder. Bu karar görünümünü üretecek gerçek
+runner/estimator bağdaştırıcısı henüz uygulanmış değildir ve deney ön koşuludur.
 Önce training job/scenario partition'ında fit edilmiş süre tahmini oluşturulur,
 sonra yalnız karar görünümüne aktarılır. Aynı job'ın kopyaları train/test'e
 bölünmez. Ağ izi dosyası ve henüz gerçekleşmemiş netem olay listesi evaluator'da
