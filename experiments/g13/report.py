@@ -51,6 +51,11 @@ def report(root, output, analysis_path, figures=True):
         run["task_memory_configured_mib_max"] = max(
             (t["configured_memory_mib"] for t in run["tasks"]), default=0
         )
+        run["p50_latency_seconds"] = run.get("latency", {}).get("p50")
+        run["p95_latency_seconds"] = run.get("latency", {}).get("p95")
+        run["dataset_sha256"] = run.get("source", {}).get("sha256")
+        run["quota_cpus"] = run.get("cgroup_final", {}).get("quota_cpus")
+        run["effective_cpu_limit"] = run.get("cgroup_final", {}).get("effective_cpus")
         for task in run["tasks"]:
             task_rows.append(
                 {
@@ -90,10 +95,14 @@ def report(root, output, analysis_path, figures=True):
                     run["total_task_count"],
                     run["mode"],
                     run["fallback"],
+                    run["image_id"],
+                    run["workload_hash"],
                 )
             ].append(run)
     summaries = []
-    for (stage, profile, count, mode, reduced), group in sorted(groups.items()):
+    for (stage, profile, count, mode, reduced, image_id, workload_hash), group in sorted(
+        groups.items()
+    ):
         summaries.append(
             {
                 "stage": stage,
@@ -101,6 +110,8 @@ def report(root, output, analysis_path, figures=True):
                 "task_count": count,
                 "mode": mode,
                 "fallback": reduced,
+                "image_id": image_id,
+                "workload_hash": workload_hash,
                 "runs": len(group),
                 "successful_runs": sum(r["success"] for r in group),
                 "completed_tasks": sum(r["completed_unique_task_count"] for r in group),

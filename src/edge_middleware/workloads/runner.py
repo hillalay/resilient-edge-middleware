@@ -146,8 +146,11 @@ def run_task(record: dict[str, Any], *, timeout_seconds: float = 30) -> dict[str
                     peak_rss = max(peak_rss, rss)
                     if vm_peak >= bench["configured_memory_mib"] * MIB * 0.9:
                         (audit / "memory-ready").touch(exist_ok=True)
-                    current = snapshot()["memory_current_bytes"]
+                    measured = snapshot()
+                    current = measured["memory_current_bytes"]
                     peak_current = max(peak_current, current or 0)
+                    if measured["oom_kill"] > before["oom_kill"]:
+                        break  # stress-ng may respawn OOM-killed workers; stop at the first event.
                     if time.monotonic() - started > timeout_seconds:
                         timed_out = True
                         break

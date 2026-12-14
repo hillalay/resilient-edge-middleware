@@ -7,7 +7,9 @@ whether the detector and fallback selection behaved as intended.
 
 import argparse
 import copy
+import hashlib
 import json
+import subprocess
 import sys
 import uuid
 from datetime import UTC, datetime
@@ -23,11 +25,35 @@ from edge_middleware.workloads.plan import fingerprint, select_plan, validate
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def preflight(analysis, models, output, image):
+def preflight(analysis, models, output, image, repeats=3):
+    if repeats < 1:
+        raise ValueError("repeats must be positive")
     directory = output / (
         "preflight-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:8]
     )
     directory.mkdir(parents=True, exist_ok=False)
+    code = hashlib.sha256()
+    for path in sorted(
+        [
+            *(ROOT / "src/edge_middleware/workloads").glob("*.py"),
+            Path(__file__),
+            ROOT / "experiments/g13/stress_ng_audit.py",
+        ]
+    ):
+        code.update(path.relative_to(ROOT).as_posix().encode() + path.read_bytes())
+    manifest = {
+        "action": "preflight",
+        "status": "running",
+        "seed": 42,
+        "repeats": repeats,
+        "timestamp": datetime.now(UTC).isoformat(),
+        "code_sha256": code.hexdigest(),
+        "git_commit": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip(),
+        "image": image,
+    }
+    write(directory / "experiment_manifest.json", manifest)
     normal = measured_plan(analysis, 5, "dag", "low", models)
     # Admitted statically, but intentionally underestimates interpreter/worker
     # overhead. The real cgroup must catch this, not a post-hoc RSS threshold.
@@ -69,7 +95,7 @@ def preflight(analysis, models, output, image):
         "runs": [],
     }
     write(directory / "decision.json", decision)
-    for repeat in range(1, 4):
+    for repeat in range(1, repeats + 1):
         for mode in ("independent", "dag"):
             plan = copy.deepcopy(selected)
             if mode == "independent":
@@ -98,6 +124,8 @@ def preflight(analysis, models, output, image):
     decision["timeout_probe"] = {"run_id": timeout["run_id"], "detected": True}
     decision["status"] = "passed"
     write(directory / "decision.json", decision)
+    manifest["status"] = "completed"
+    write(directory / "experiment_manifest.json", manifest)
     print(f"Preflight evidence: {directory}")
 
 
@@ -107,10 +135,12 @@ if __name__ == "__main__":
     parser.add_argument("--calibration", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path("results/g13"))
     parser.add_argument("--image", default="g13-wfbench:1.6")
+    parser.add_argument("--repeats", type=int, default=3)
     args = parser.parse_args()
     preflight(
         json.loads(args.analysis.read_text()),
         json.loads(args.calibration.read_text()),
         args.output,
         args.image,
+        args.repeats,
     )
