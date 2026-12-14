@@ -1,0 +1,49 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main, development, 'feature/**', 'feat/**', 'fix/**', 'chore/**', 'docs/**', 'g*-*']
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.13']
+    env:
+      QUALITY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install development dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Ruff lint (all new and changed Python files)
+        run: python scripts/quality.py lint
+      - name: Ruff format check (all new and changed Python files)
+        run: python scripts/quality.py format-check
+      - name: Mypy (entire src and scripts)
+        run: python -m mypy
+      - name: Unit and local integration tests with coverage
+        run: python -m pytest -q -m "not benchmark and not slow and not docker and not network" --cov --cov-report=term-missing --cov-report=xml --cov-report=json
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-python-${{ matrix.python-version }}
+          path: |
+            coverage.xml
+            coverage.json
+          if-no-files-found: warn
+          retention-days: 14

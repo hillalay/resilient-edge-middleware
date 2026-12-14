@@ -1,0 +1,50 @@
+name: Manual workload benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      workload:
+        description: Committed workload JSON path (requires the G-1.3 branch/merge)
+        default: examples/workloads/dag_alibaba_sample.json
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: manual-benchmark-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WORKLOAD_PATH: ${{ inputs.workload }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require G-1.3 and an in-repository JSON plan
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path.cwd().resolve()
+          path = (root / os.environ['WORKLOAD_PATH']).resolve()
+          if not path.is_relative_to(root / 'examples/workloads') or path.suffix != '.json' or not path.is_file():
+              raise SystemExit('Choose a committed JSON plan under examples/workloads; merge G-1.3 first.')
+          if not (root / 'experiments/g13/Dockerfile').is_file():
+              raise SystemExit('This ref does not contain G-1.3; merge or select its integration ref first.')
+          PY
+      - name: Build pinned WfBench image
+        run: docker build -f experiments/g13/Dockerfile -t g13-wfbench:1.6 .
+      - name: Offline replay under real Docker quotas
+        env:
+          PYTHONPATH: src
+        run: python -m edge_middleware.workloads run "$WORKLOAD_PATH" --output results/manual
+      - name: Upload benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: manual-workload-evidence
+          path: results/manual
+          if-no-files-found: warn
+          retention-days: 14
