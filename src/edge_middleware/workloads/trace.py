@@ -13,7 +13,7 @@ import tempfile
 import urllib.request
 from collections import Counter
 from collections.abc import Iterable, Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -235,7 +235,7 @@ def analyze(
     valid_nodes: list[dict[str, Any]] = []
     graphs: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory(prefix="g13-grouping-") as temporary:
-        with sqlite3.connect(str(Path(temporary) / "jobs.sqlite")) as db:
+        with closing(sqlite3.connect(str(Path(temporary) / "jobs.sqlite"))) as db:
             db.execute("CREATE TABLE rows (job TEXT, payload TEXT)")
             with csv_rows(path, expected_sha256) as rows:
                 for row in rows:

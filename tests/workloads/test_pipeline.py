@@ -2,6 +2,7 @@ import copy
 import csv
 import io
 import json
+import sqlite3
 import tarfile
 
 import pytest
@@ -51,6 +52,32 @@ def row(name="M1", job="j1", **fields):
 
 def plan(shape="fork_join", count=5, seed=42):
     return generate(synthetic_nodes(count, shape, seed), source={"kind": "synthetic"}, seed=seed)
+
+
+@pytest.mark.parametrize("abort_sampling", [False, True])
+def test_analysis_closes_database_on_success_and_sampling_failure(
+    tmp_path, monkeypatch, abort_sampling
+):
+    source = tmp_path / "tasks.csv"
+    with source.open("w", newline="") as stream:
+        csv.writer(stream).writerows([row("M1"), row("R2_1")])
+    connections = []
+    original_connect = sqlite3.connect
+
+    def capture_connection(database: str) -> sqlite3.Connection:
+        connection = original_connect(database)
+        connections.append(connection)
+        return connection
+
+    monkeypatch.setattr(sqlite3, "connect", capture_connection)
+    if abort_sampling:
+        with pytest.raises(TraceError, match="sample_size_limit"):
+            analyze(source, sample_modulus=1, max_selected_rows=1)
+    else:
+        assert analyze(source, sample_modulus=1)["counts"]["valid_tasks"] == 2
+    assert len(connections) == 1
+    with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
+        connections[0].execute("SELECT 1")
 
 
 def test_parse_units_and_instance_window():
