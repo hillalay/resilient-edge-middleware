@@ -50,7 +50,7 @@ base SHA'yı kullanır. İlk main push'unda bütün Python kapsamı denetlenir.
 Öneri: infrastructure önce merge edilir; PR #4 bağımsız belge incelemesidir.
 PR #5 için iki import/format dosyası ve üç mypy tanısı sahibi tarafından
 giderilmelidir; ayrıntı pr_compatibility.md. Bu hatalar bastırılmadı.
-G-1.3 kendi PR'ında kalır. Makefile/ignore dosyaları birleştirilirken iki
+G-1.3 kendi PR'ında kalır. Makefile, ignore ve requirements-dev.txt dosyaları birleştirilirken iki
 çalışmanın hedefleri korunmalıdır. G-1.3'ün gerçek benchmark'ı standart PR
 CI'ına taşınmaz. Manuel workflow ancak G-1.3 dosyaları ilgili ref'te varsa
 çalışır ve fiziksel edge doğrulaması yerine geçmez.
@@ -65,3 +65,5 @@ CI'ına taşınmaz. Manuel workflow ancak G-1.3 dosyaları ilgili ref'te varsa
 > mevcut lint/format borcu açıkça belgelenir. Yerelde 698 test, pre-commit ve
 > actionlint geçti. GitHub Python 3.12/3.13 koşuları ve PR #5'teki açık statik
 > tanıların sahip düzeltmesi bekleniyor.
+
+Son G-1.3 commit'iyle gerçek geçici birleşim doğrulandı: 765 PASS/1 açık skip, mypy 26 dosya temiz, değişen 22 Python dosyasında Ruff temiz. Üç merge noktası yalnız geçici worktree'de çözüldü; ana branch'lere merge uygulanmadı.
