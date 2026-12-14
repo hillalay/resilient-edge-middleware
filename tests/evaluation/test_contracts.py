@@ -3,9 +3,6 @@
 import copy
 import hashlib
 import json
-import os
-import subprocess
-import sys
 
 import pytest
 
@@ -224,16 +221,11 @@ def test_existing_g13_measured_evidence_hashes_unchanged():
 
 
 @pytest.mark.integration
-def test_offline_validation_cli_including_json_schemas_budget_matrix_and_document_links():
-    result = subprocess.run(
-        [sys.executable, "-m", "edge_middleware.evaluation"],
-        cwd=ROOT,
-        text=True,
-        capture_output=True,
-        check=True,
-        env=dict(os.environ, PYTHONPATH=str(ROOT / "src")),
-    )
-    report = json.loads(result.stdout)
+def test_offline_validation_cli_including_json_schemas_budget_matrix_and_document_links(capsys):
+    from edge_middleware.evaluation.__main__ import main
+
+    assert main() == 0
+    report = json.loads(capsys.readouterr().out)
     assert report["status"] == "PASS"
     assert report["budget"]["planned_total_try"] == "11700.00"
     assert report["budget"]["current_market_price_verification"] == "PENDING"

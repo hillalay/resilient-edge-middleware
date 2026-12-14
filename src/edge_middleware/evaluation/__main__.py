@@ -13,7 +13,7 @@ from edge_middleware.evaluation.contracts import (
     validate_manifest,
     validate_metric_record,
 )
-from edge_middleware.workloads.plan import PROFILES
+from edge_middleware.workloads.plan import PROFILES, fingerprint, validate
 
 
 def documentation_links() -> int:
@@ -39,11 +39,15 @@ def main() -> int:
     by_trace = {t["trace_id"]: t for t in traces}
     if len(by_trace) != len(traces):
         raise ValueError("duplicate network trace IDs")
+    layout = load(configs / "input_layouts.json")
     matrices = {}
     for path in sorted(configs.glob("h[123]_*.json")):
         matrix = load(path)
         matrices[path.stem] = matrix_summary(matrix)
         for scenario in matrix["scenarios"]:
+            template = scenario.get("workload_template_path")
+            if template is not None:
+                validate(load(ROOT / template))
             trace = by_trace.get(scenario["trace_id"])
             if trace is None or trace["nodes"] != scenario["nodes"]:
                 raise ValueError("matrix network trace/node mismatch")
@@ -54,6 +58,11 @@ def main() -> int:
             if manifest["hypothesis"] != "H3"
             else None
         )
+        if manifest["hypothesis"] != "H3":
+            if manifest["input_layout_fingerprint"] != fingerprint(layout):
+                raise ValueError("input layout fingerprint mismatch")
+            if manifest["initial_state_fingerprint"] != fingerprint(layout["initial_state"]):
+                raise ValueError("initial state fingerprint mismatch")
         validate_manifest(
             manifest, workload=workload, network_trace=by_trace[manifest["network_trace_id"]]
         )

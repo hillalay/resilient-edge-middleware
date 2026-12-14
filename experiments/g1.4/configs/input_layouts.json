@@ -50,5 +50,23 @@
       "content_hash": "155e213f07f496093e108c8dd4f92e9ce7d0b2328175feac239f6bf38b54cce2",
       "initial_node_id": "node-1"
     }
-  ]
+  ],
+  "initial_state": {
+    "cached_blocks_by_node": {
+      "node-1": [
+        "155e213f07f496093e108c8dd4f92e9ce7d0b2328175feac239f6bf38b54cce2"
+      ],
+      "node-2": [
+        "0f8fd3fa04e8aeb30c23e2f08722760eb25d44794b528df48a72097fd012ce86"
+      ],
+      "node-3": [
+        "155e213f07f496093e108c8dd4f92e9ce7d0b2328175feac239f6bf38b54cce2"
+      ],
+      "node-4": [
+        "0f8fd3fa04e8aeb30c23e2f08722760eb25d44794b528df48a72097fd012ce86"
+      ]
+    },
+    "accepted_results": [],
+    "queues_empty": true
+  }
 }
