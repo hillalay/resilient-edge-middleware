@@ -16,11 +16,11 @@ def write_csv(path, rows):
             key
             for row in rows
             for key, value in row.items()
-            if value is None or isinstance(value, (str, int, float, bool))
+            if key != "worker_log" and (value is None or isinstance(value, (str, int, float, bool)))
         }
     )
     with path.open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, fields, extrasaction="ignore")
+        writer = csv.DictWriter(stream, fields, extrasaction="ignore", lineterminator="\n")
         writer.writeheader()
         writer.writerows(
             {key: value for key, value in row.items() if key in fields} for row in rows
