@@ -10,7 +10,11 @@ from typing import Literal
 from uuid import uuid4
 
 from edge_middleware.models._observation_validation import validate_identifier
-from edge_middleware.models.authority_event import AuthorityEvent, AuthorityEventType, ResultAcceptance
+from edge_middleware.models.authority_event import (
+    AuthorityEvent,
+    AuthorityEventType,
+    ResultAcceptance,
+)
 from edge_middleware.models.content_manifest import ContentManifest, verify_content
 from edge_middleware.models.execution_state import ExecutionState, ExecutionStatus
 from edge_middleware.models.ownership import RoutineClaimRef, RoutineOwnershipClaim
@@ -88,10 +92,17 @@ class _RoutineTask:
         self.claim = None
 
     def matches_bindings(self, bindings: Sequence[InputBinding]) -> bool:
-        if not isinstance(bindings, Sequence) or isinstance(bindings, (str, bytes, bytearray, memoryview)):
+        if not isinstance(bindings, Sequence) or isinstance(
+            bindings, (str, bytes, bytearray, memoryview)
+        ):
             return False
-        supplied = {binding.input_id: binding for binding in bindings if type(binding) is InputBinding}
-        return len(bindings) == len(supplied) == len(self.task.input_refs) and supplied == self.bindings
+        supplied = {
+            binding.input_id: binding for binding in bindings if type(binding) is InputBinding
+        }
+        return (
+            len(bindings) == len(supplied) == len(self.task.input_refs)
+            and supplied == self.bindings
+        )
 
 
 class RoutineAssignmentEngine:
@@ -135,7 +146,9 @@ class RoutineAssignmentEngine:
                     return record.status, None
                 if current_status in (TaskStatus.CANCELLED, TaskStatus.COMPLETED):
                     return record.status, None
-                if record.claim is not None and (can_assign or current_status is TaskStatus.ASSIGNED):
+                if record.claim is not None and (
+                    can_assign or current_status is TaskStatus.ASSIGNED
+                ):
                     return record.status, record.claim
             if not can_assign:
                 return current_status, None
@@ -282,7 +295,9 @@ class RoutineAssignmentEngine:
             if record.status in (TaskStatus.CANCELLED, TaskStatus.COMPLETED):
                 raise ValueError("cannot bind inputs for a terminal task")
 
-            requirement = next((ref for ref in task.input_refs if ref.input_id == binding.input_id), None)
+            requirement = next(
+                (ref for ref in task.input_refs if ref.input_id == binding.input_id), None
+            )
             producer_result = None
             if requirement is not None and requirement.producer_output is not None:
                 producer = self._tasks.get(requirement.producer_output.producer_task_id)
@@ -354,14 +369,18 @@ class RoutineAssignmentEngine:
         verification, content_error = self._verify_output_content(manifest, output_content)
         with self._lock:
             if record.status is TaskStatus.CANCELLED:
-                return RoutineResultDecision("rejected", "task_cancelled", candidate_verification=verification)
+                return RoutineResultDecision(
+                    "rejected", "task_cancelled", candidate_verification=verification
+                )
             accepted = record.accepted
             if accepted is not None:
                 return self._decide_after_acceptance(
                     accepted, manifest_id, identity, verification, content_error
                 )
             if content_error is not None:
-                return RoutineResultDecision("rejected", content_error, candidate_verification=verification)
+                return RoutineResultDecision(
+                    "rejected", content_error, candidate_verification=verification
+                )
 
             status = record.status
             # A prior attempt already ran even if the current replacement hasn't started.
@@ -379,16 +398,18 @@ class RoutineAssignmentEngine:
                 event_type=AuthorityEventType.RESULT_ACCEPTED,
                 issuer_node_id=self._issuer_node_id,
                 issued_at=datetime.now(UTC),
-                payload=ResultAcceptance(manifest.execution_id, manifest.output_manifest_id, reference),
+                payload=ResultAcceptance(
+                    manifest.execution_id, manifest.output_manifest_id, reference
+                ),
             )
             validate_output_acceptance(manifest, event)
-            accepted = RoutineResultDecision(
+            decision = RoutineResultDecision(
                 "accepted", event=event, manifest=manifest, candidate_verification=verification
             )
             record.retire_claim()
-            record.accepted = _AcceptedResult(accepted, {manifest_id: identity})
+            record.accepted = _AcceptedResult(decision, {manifest_id: identity})
             record.status = TaskStatus.COMPLETED
-            return accepted
+            return decision
 
     @staticmethod
     def _decide_after_acceptance(
@@ -401,7 +422,10 @@ class RoutineAssignmentEngine:
         accepted = result.decision
         if result.manifest_identities.setdefault(manifest_id, identity) != identity:
             return replace(
-                accepted, outcome="conflict", reason="manifest_conflict", candidate_verification=verification
+                accepted,
+                outcome="conflict",
+                reason="manifest_conflict",
+                candidate_verification=verification,
             )
         return replace(
             accepted, outcome="duplicate", reason=content_error, candidate_verification=verification
@@ -422,7 +446,10 @@ class RoutineAssignmentEngine:
                 return "missing", "output_content_missing"
             try:
                 content_manifest, chunks = content
-                if type(content_manifest) is not ContentManifest or content_manifest.content_hash != content_hash:
+                if (
+                    type(content_manifest) is not ContentManifest
+                    or content_manifest.content_hash != content_hash
+                ):
                     return "invalid", "output_content_manifest_mismatch"
                 if not verify_content(content_manifest, chunks):
                     return "invalid", "output_content_invalid"
