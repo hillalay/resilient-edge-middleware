@@ -152,8 +152,7 @@ hazır küçük kanıtlar evidence/ içindedir.
 ## 11. Sıla ve Hilal'e teslim
 
 Sıla: `schemas/workloads/trace-task.g13.schema.json`, G-1.3 dataset
-adayı (`g13.trace.v1`)
-adayı (tasks.jsonl, jobs.jsonl, cleaning_decisions.json, manifest.json),
+adayı (`g13.trace.v1`: tasks.jsonl, jobs.jsonl, cleaning_decisions.json, manifest.json),
 evidence/dataset_candidate_manifest.json ve trace/DoD kanıtları.
 `quality_gate_approved=false`; G-1.5 onayı henüz yoktur.
 
