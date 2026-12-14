@@ -1,0 +1,43 @@
+{
+  "schema_version": "g1.4.experiment.v1",
+  "metric_definitions_version": "g1.4.metrics.v1",
+  "provenance": "SYNTHETIC_EXAMPLE",
+  "execution_status": "NOT_EXECUTED",
+  "experiment_id": "example-h1-1",
+  "hypothesis": "H1",
+  "scenario_id": "h1-1",
+  "algorithm_id": "static",
+  "replication_id": 1,
+  "pair_id": "h1-s1-r1",
+  "random_seed": 42001,
+  "network_trace_id": "stable-4",
+  "network_trace_fingerprint": "1b8e3be97a0bd4b3a2184d253c14f99360c71f39780924c567eaa33d0a10e1a3",
+  "topology_id": "mesh-4",
+  "resource_profile": "low",
+  "security_configuration": {
+    "profile_id": "classical-mutual-v1",
+    "kind": "classical",
+    "authentication": "mutual",
+    "certificate_validation": true,
+    "revocation_policy": "fresh-or-fail-closed",
+    "revocation_snapshot_sha256": "939941c8e2d2f6cf016270cf29a736a7bf4a626687e059f76500669431b32191",
+    "ticket_policy": "valid, unexpired, bound to peer and cipher policy; no early data",
+    "early_data": false
+  },
+  "measurement_window": {
+    "start_ms": 0,
+    "end_ms": 180000,
+    "clock_domain": "collector-relative-monotonic-ms"
+  },
+  "git_commit": "950414092e84fa810f8812cffa4de871981653b1",
+  "environment": {
+    "status": "SYNTHETIC_EXAMPLE",
+    "platform": "planned Linux containers",
+    "configuration_version": "g1.4.v1"
+  },
+  "workload_id": "g13-dag-5-s42",
+  "workload_fingerprint": "3304612d13c36535ffd2c04ad46512ec580029773f555a5e2395633344147897",
+  "initial_state_fingerprint": "ef3388b8bdd76cda3cdffcad24508b6e8bd1dee96e9b212cfc1b9da58f853733",
+  "input_layout_fingerprint": "bea80e82c6ce31be6f9dd9dfec42452a305344124c6c91417b8b115f8a283a5d",
+  "offered_task_sequence_fingerprint": "2ac3f063d22773027d9e57c74aaea69081284c501f0750f4c6c2ed2df4c59153"
+}

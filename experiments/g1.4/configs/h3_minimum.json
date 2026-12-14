@@ -1,0 +1,73 @@
+{
+  "schema_version": "g1.4.matrix.v1",
+  "provenance": "PLANNED",
+  "hypothesis": "H3",
+  "scope": "minimum",
+  "execution_status": "NOT_IMPLEMENTED",
+  "scenarios": [
+    {
+      "scenario_id": "h3-1",
+      "nodes": 4,
+      "resource_profile": "low",
+      "trace_id": "reconnect-low-rtt",
+      "start_condition": "valid ticket precondition; forced-full and resumed arms randomized; cold/warm strata separate"
+    },
+    {
+      "scenario_id": "h3-2",
+      "nodes": 4,
+      "resource_profile": "low",
+      "trace_id": "reconnect-loss",
+      "start_condition": "valid ticket precondition; forced-full and resumed arms randomized; cold/warm strata separate"
+    }
+  ],
+  "treatments": [
+    {
+      "algorithm_id": "tls-endpoint",
+      "security_kind": "classical",
+      "handshake_mode": "full"
+    },
+    {
+      "algorithm_id": "tls-endpoint",
+      "security_kind": "classical",
+      "handshake_mode": "resumption"
+    }
+  ],
+  "independent_replications": 30,
+  "replication_seeds": [
+    42001,
+    42002,
+    42003,
+    42004,
+    42005,
+    42006,
+    42007,
+    42008,
+    42009,
+    42010,
+    42011,
+    42012,
+    42013,
+    42014,
+    42015,
+    42016,
+    42017,
+    42018,
+    42019,
+    42020,
+    42021,
+    42022,
+    42023,
+    42024,
+    42025,
+    42026,
+    42027,
+    42028,
+    42029,
+    42030
+  ],
+  "estimated_seconds_per_run_with_reset": 60,
+  "estimated_mib_per_run": 0.5,
+  "warmup_policy": "one extra excluded warm-up per scenario-treatment; failed-run evidence retained",
+  "estimate_status": "PROVISIONAL_NOT_MEASURED",
+  "applicability_gate": "runner + safety layer + complete prerequisites; H1 I/O readiness; HEFT connected DAG batch; CBBA convergence network; CC-OPI physical-state/time semantics; H3 negotiated crypto/authentication support"
+}

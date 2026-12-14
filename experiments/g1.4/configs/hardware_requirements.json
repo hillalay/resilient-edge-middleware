@@ -1,0 +1,76 @@
+{
+  "schema_version": "g1.4.hardware.v1",
+  "provenance": "PLANNED",
+  "requirements": [
+    {
+      "item_id": "sbc",
+      "requirements_status": "PROVISIONAL",
+      "requirements": [
+        "nominal 4 GB RAM; ARM Linux; Wi-Fi; Gigabit Ethernet",
+        "supported Linux image with cgroups, Docker, tc/netem and Python 3.12+",
+        "exact board PSU/thermal/storage support must be verified after selection"
+      ],
+      "compatibility_status": "PENDING"
+    },
+    {
+      "item_id": "mcu",
+      "requirements_status": "PROVISIONAL",
+      "requirements": [
+        "three ESP32-C6-class sensor development boards",
+        "supported firmware SDK, program/debug interface and bounded memory",
+        "no Linux/Docker assumption; TLS/PQC support requires actual measurement"
+      ],
+      "compatibility_status": "PENDING"
+    },
+    {
+      "item_id": "power",
+      "requirements_status": "PROVISIONAL",
+      "requirements": [
+        "USB-C 27 W application allocation",
+        "selected SBC voltage/current and cable negotiation compatibility; watt rating alone insufficient"
+      ],
+      "compatibility_status": "PENDING"
+    },
+    {
+      "item_id": "cooling",
+      "requirements_status": "PROVISIONAL",
+      "requirements": [
+        "active cooling mechanically and electrically compatible with selected SBC",
+        "verify thermal throttling under load"
+      ],
+      "compatibility_status": "PENDING"
+    },
+    {
+      "item_id": "storage",
+      "requirements_status": "PROVISIONAL",
+      "requirements": [
+        "64 GB microSD with supported boot image",
+        "sustained I/O and endurance suitable for bounded local logs"
+      ],
+      "compatibility_status": "PENDING"
+    },
+    {
+      "item_id": "cables",
+      "requirements_status": "PROVISIONAL",
+      "requirements": [
+        "data-capable USB and board-compatible connectors",
+        "supply current and logic levels verified; not charge-only cable"
+      ],
+      "compatibility_status": "PENDING"
+    },
+    {
+      "item_id": "meter",
+      "requirements_status": "PROVISIONAL",
+      "requirements": [
+        "USB power/current measurement",
+        "voltage/current range and PD pass-through compatible with DUT; calibration uncertainty recorded"
+      ],
+      "compatibility_status": "PENDING"
+    }
+  ],
+  "roles": {
+    "sbc": "Linux coordination/worker/collection; not sole task assigner",
+    "mcu": "sensor, bounded telemetry and feasible local security only; no Linux/Docker"
+  },
+  "market_research": "Prepared separately by the user; no duplicate market search or procurement spreadsheet in G-1.4."
+}
