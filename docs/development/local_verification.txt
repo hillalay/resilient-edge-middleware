@@ -1,0 +1,48 @@
+.venv/bin/python scripts/quality.py lint
+Quality scope: new/changed Python files (3)
+All checks passed!
+.venv/bin/python scripts/quality.py format-check
+Quality scope: new/changed Python files (3)
+3 files already formatted
+.venv/bin/python -m mypy
+Success: no issues found in 19 source files
+.venv/bin/python -m pytest -q -m "not benchmark and not slow and not docker and not network" --cov --cov-report=term-missing --cov-report=xml --cov-report=html --cov-report=json
+........................................................................ [ 10%]
+........................................................................ [ 20%]
+........................................................................ [ 30%]
+........................................................................ [ 41%]
+........................................................................ [ 51%]
+........................................................................ [ 61%]
+........................................................................ [ 72%]
+........................................................................ [ 82%]
+........................................................................ [ 92%]
+..................................................                       [100%]
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.12.12-final-0 _______________
+
+Name                                                      Stmts   Miss Branch BrPart  Cover   Missing
+-----------------------------------------------------------------------------------------------------
+src/edge_middleware/models/_hash_validation.py               10      0      6      0   100%
+src/edge_middleware/models/_observation_validation.py        22      0     12      0   100%
+src/edge_middleware/models/authority_event.py                98      0     32      0   100%
+src/edge_middleware/models/content_manifest.py               68      0     32      0   100%
+src/edge_middleware/models/execution_state.py                40      0     12      0   100%
+src/edge_middleware/models/input_availability.py             26      0      4      0   100%
+src/edge_middleware/models/lease.py                          24      0      6      0   100%
+src/edge_middleware/models/node_content_availability.py     198      6     94      6    96%   96, 98, 101, 216, 260, 293
+src/edge_middleware/models/ownership.py                      85      0     30      0   100%
+src/edge_middleware/models/resource_requirements.py          24      0     12      0   100%
+src/edge_middleware/models/task_definition.py                97      0     46      0   100%
+src/edge_middleware/models/task_dependencies.py              27      0     14      0   100%
+src/edge_middleware/models/task_io.py                       153     12     90     12    90%   105, 107, 116, 118, 135, 144, 167, 171, 173, 189, 235, 237
+src/edge_middleware/models/task_lifecycle.py                 16      0      2      0   100%
+src/edge_middleware/models/task_policy.py                    26      0      4      0   100%
+src/edge_middleware/models/task_state.py                     28      0      8      0   100%
+-----------------------------------------------------------------------------------------------------
+TOTAL                                                       942     18    404     18    97%
+
+2 empty files skipped.
+Coverage HTML written to dir htmlcov
+Coverage XML written to file coverage.xml
+Coverage JSON written to file coverage.json
+698 passed in 3.87s

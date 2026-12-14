@@ -34,7 +34,9 @@ class InputBinding:
     def __post_init__(self) -> None:
         validate_identifier(self.task_id, "task_id")
         validate_identifier(self.input_id, "input_id")
-        object.__setattr__(self, "content_hash", normalize_sha256(self.content_hash, "content_hash"))
+        object.__setattr__(
+            self, "content_hash", normalize_sha256(self.content_hash, "content_hash")
+        )
         if self.producer_output_manifest_id is not None:
             validate_identifier(self.producer_output_manifest_id, "producer_output_manifest_id")
 
@@ -52,7 +54,9 @@ class OutputEntry:
 
     def __post_init__(self) -> None:
         validate_identifier(self.output_id, "output_id")
-        object.__setattr__(self, "content_hash", normalize_sha256(self.content_hash, "content_hash"))
+        object.__setattr__(
+            self, "content_hash", normalize_sha256(self.content_hash, "content_hash")
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +133,7 @@ def validate_output_ownership(
     """Compare an externally resolved ownership record with the output report."""
     if type(manifest) is not OutputManifest:
         raise TypeError("manifest must be an OutputManifest")
+    reference: RoutineClaimRef | CriticalAuthorizationRef
     if type(record) is RoutineOwnershipClaim:
         reference = RoutineClaimRef(record.task_id, record.owner_node_id, record.claim_id)
         if record.execution_id is not None and record.execution_id != manifest.execution_id:
@@ -190,7 +195,8 @@ def resolve_input_binding(
             raise ValueError("producer_task_id must match the producer manifest's task_id")
         validate_output_acceptance(producer_manifest, accepted_result)
         entry = next(
-            (item for item in producer_manifest.outputs if item.output_id == producer.output_id), None
+            (item for item in producer_manifest.outputs if item.output_id == producer.output_id),
+            None,
         )
         if entry is None:
             raise ValueError("output_id is missing from the accepted producer manifest")
@@ -202,7 +208,9 @@ def resolve_input_binding(
     if content_manifest is None:
         return None
     if content_manifest.layout_key != (content_hash, chunk_size_bytes):
-        raise ValueError("content manifest must match the selected content_hash and chunk_size_bytes")
+        raise ValueError(
+            "content manifest must match the selected content_hash and chunk_size_bytes"
+        )
     if requirement.size_bytes is not None and requirement.size_bytes != content_manifest.size_bytes:
         raise ValueError("content manifest size_bytes must match the input requirement")
     return InputBinding(task.task_id, input_id, content_hash, producer_manifest_id)

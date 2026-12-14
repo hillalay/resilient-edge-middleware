@@ -1,0 +1,31 @@
+{
+  "base_commit": "961867c",
+  "tests": 694,
+  "line_coverage_baseline": {
+    "covered_lines": 924,
+    "num_statements": 942,
+    "percent_covered": 98.08917197452229,
+    "percent_covered_display": "98",
+    "missing_lines": 18,
+    "excluded_lines": 0,
+    "percent_statements_covered": 98.08917197452229,
+    "percent_statements_covered_display": "98"
+  },
+  "line_and_branch_after_configuration": {
+    "covered_lines": 924,
+    "num_statements": 942,
+    "percent_covered": 97.32540861812778,
+    "percent_covered_display": "97",
+    "missing_lines": 18,
+    "excluded_lines": 0,
+    "percent_statements_covered": 98.08917197452229,
+    "percent_statements_covered_display": "98",
+    "num_branches": 404,
+    "num_partial_branches": 18,
+    "covered_branches": 386,
+    "missing_branches": 18,
+    "percent_branches_covered": 95.54455445544555,
+    "percent_branches_covered_display": "96"
+  },
+  "coverage_floor": null
+}
