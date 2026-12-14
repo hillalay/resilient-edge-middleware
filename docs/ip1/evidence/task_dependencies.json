@@ -1,0 +1,120 @@
+{
+  "retrieved_on": "2026-12-14",
+  "method": "GET only",
+  "url": "https://tez-edge-default-rtdb.europe-west1.firebasedatabase.app/tubitak2209a.json",
+  "snapshot_sha256": "dd27ad320194313300c533412c9c064f7680bb064a8fcdbc75d3519ca6fecf59",
+  "tasks": [
+    {
+      "id": "G-1.1",
+      "title": "Hibrit Mimari & Mesaj Şeması Formülasyonu + Ön Çalışma Genişletme",
+      "ownerId": "sila",
+      "description": "17 Kasım 2026 Docker fencing ön deneyini (sink.py, worker.py, 409 yanıtı) temel alarak geçici koordinatör, oy veren çekirdek ve işçi düğüm rollerini, JSON/gRPC mesaj sözleşmesini ve lease/epoch temel akışını tanımlar.",
+      "status": "tamamlandi",
+      "reviewDone": true,
+      "acceptanceDone": true,
+      "effortHours": 24
+    },
+    {
+      "id": "G-1.2",
+      "title": "Görev Güvenlik Sınıfı & 4 Türlü Veri Modeli Şeması",
+      "ownerId": "hilal",
+      "description": "Görev yaşam döngüsü (oluşturuldu, atandı, çalışıyor, tamamlandı, iptal), rutin vs kritik ayrımı, devredilebilirlik tipleri (baştan, checkpoint, devredilemez) ve 4 veri türünün (durum, yetki olayı, girdi, çıktı) veri yapısını netleştirir.",
+      "status": "tamamlandi",
+      "effortHours": 22
+    },
+    {
+      "id": "G-1.2a",
+      "title": "Veri modeli alanlarının senkronizasyon gereksinimleri açısından kontrolü",
+      "ownerId": "sila",
+      "description": "Veri modeli alanlarının senkronizasyon gereksinimleri açısından kontrolü Eş inceleme/çapraz çalışma görevi (G-1.2a); ana görev: G-1.2.",
+      "dependsOn": [
+        "G-1.2"
+      ],
+      "status": "tamamlandi",
+      "effortHours": 8
+    },
+    {
+      "id": "G-1.3",
+      "title": "WfBench & Alibaba Cluster Trace 2018 İş Yükü Boru Hattı ve Pilotu",
+      "ownerId": "fatmanur",
+      "description": "Alibaba Cluster Trace 2018’den görev süreleri ve DAG bağımlılık örüntülerini çıkarır; WfBench ile edge CPU/RAM sınırlarına sığan hem bağımsız hem basit DAG iş yükü pilotunu oluşturur (Risk 1 B-planı dahil).",
+      "dependsOn": [
+        "G-1.2"
+      ],
+      "status": "incelemede",
+      "reviewDone": false,
+      "acceptanceDone": true,
+      "effortHours": 28
+    },
+    {
+      "id": "G-1.3a",
+      "title": "İş yükü kayıtlarının schema ve veri kalite kontrolleri",
+      "ownerId": "sila",
+      "description": "İş yükü kayıtlarının schema ve veri kalite kontrolleri Eş inceleme/çapraz çalışma görevi (G-1.3a); ana görev: G-1.3.",
+      "dependsOn": [
+        "G-1.3"
+      ],
+      "status": "yapilacak",
+      "effortHours": 8
+    },
+    {
+      "id": "G-1.4",
+      "title": "Algoritma Karşılaştırma Planı, Bütçe Teyidi & İP 1 Doğrulama",
+      "ownerId": "fatmanur",
+      "description": "Statik, Greedy, HEFT, CBBA ve CC-OPI karar anı bilgi varsayımları sabitlenir; H1/H2/H3 ölçüm metrikleri, ekipman sipariş listesi (ARM SBC + 3× ESP32-C6) ve İP 1 tasarım doğrulaması danışmana sunulur.",
+      "dependsOn": [
+        "G-1.1",
+        "G-1.2",
+        "G-1.3"
+      ],
+      "status": "yapiliyor",
+      "effortHours": 16
+    },
+    {
+      "id": "G-1.4a",
+      "title": "Algoritma karşılaştırma varsayımlarının mimari/veri sözleşmesiyle tutarlılık incelemesi",
+      "ownerId": "hilal",
+      "description": "Algoritma karşılaştırma varsayımlarının mimari/veri sözleşmesiyle tutarlılık incelemesi Eş inceleme/çapraz çalışma görevi (G-1.4a); ana görev: G-1.4.",
+      "dependsOn": [
+        "G-1.4"
+      ],
+      "status": "yapilacak",
+      "effortHours": 8
+    },
+    {
+      "id": "G-1.5",
+      "title": "Veri kalite kapısı: schema, eksik/duplicate, birim, zaman, DAG, referans ve hash kontrolleri; sürümlü validated dataset",
+      "ownerId": "sila",
+      "description": "Veri kalite kapısı: schema, eksik/duplicate, birim, zaman, DAG, referans ve hash kontrolleri; sürümlü validated dataset",
+      "dependsOn": [
+        "G-1.2",
+        "G-1.3"
+      ],
+      "status": "yapilacak",
+      "effortHours": 20
+    },
+    {
+      "id": "G-1.5b",
+      "title": "Domain model ve task state veri kurallarının kabul testleri",
+      "ownerId": "hilal",
+      "description": "Domain model ve task state veri kurallarının kabul testleri Eş inceleme/çapraz çalışma görevi (G-1.5b); ana görev: G-1.5.",
+      "dependsOn": [
+        "G-1.5"
+      ],
+      "status": "yapilacak",
+      "effortHours": 8
+    },
+    {
+      "id": "G-2.1",
+      "title": "Görev Yaşam Döngüsü, Yerel Teklif & Rutin Idempotency Motoru",
+      "ownerId": "hilal",
+      "description": "Görev durum makinesini, zaman aşımına dayalı yerel yeniden atamayı ve ağ bölünmesinde oluşabilecek mükerrer yürütmeler için idempotency + sonuç tekilleştirmeyi uygular.",
+      "dependsOn": [
+        "G-1.1",
+        "G-1.2"
+      ],
+      "status": "incelemede",
+      "effortHours": 28
+    }
+  ]
+}
