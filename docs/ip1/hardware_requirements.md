@@ -43,6 +43,13 @@ sayıca her fiziksel cihazdan değil, yetenek ve güvenlik koşullarından seçi
 Tek SBC+3 MCU topolojisi çok Linux worker'lı dağıtık güvenlik deneyinin yerine
 geçmez; ana4–8 node koşulları Docker/Linux emülasyonunda planlanır.
 
+İlk aşamada PQC güçlü Linux edge düğümlerinde çalışacaktır. ESP32-C6 kartları
+ARM SBC üzerindeki ağ geçidi (gateway) üzerinden katılacaktır. Gateway–ESP32
+bağlantısı ayrıca korunacak, Linux tarafındaki güvenli oturumun bu bağlantıyı
+da koruduğu varsayılmayacaktır. Doğrudan ESP32-C6 üzerinde PQC yalnızca ikincil
+bir fizibilite deneyidir. Yeniden katılım için [H3 iptal denetimi](hypothesis_metrics.md)
+uygulanacaktır.
+
 PQC için ML-KEM [FIPS203](https://csrc.nist.gov/pubs/fips/203/final) ve
 ML-DSA imza rolü ayrı değerlendirilir. TLS/provider uyumluluğu, en kötü durum
 heap/stack, sertifika zinciri boyutu, handshake parçalanması, ticket depolama,

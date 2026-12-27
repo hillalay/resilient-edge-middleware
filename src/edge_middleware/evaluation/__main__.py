@@ -20,7 +20,7 @@ def documentation_links() -> int:
     checked = 0
     paths = list((ROOT / "docs/ip1").rglob("*.md")) + [EXPERIMENTS / "README.md"]
     for path in paths:
-        for target in re.findall(r"\[[^\]]*\]\(([^\s)]+)\)", path.read_text()):
+        for target in re.findall(r"\[[^\]]*\]\(([^\s)]+)\)", path.read_text(encoding="utf-8")):
             if "://" in target or target.startswith("#"):
                 continue
             local = unquote(target.split("#", 1)[0])
@@ -55,7 +55,7 @@ def main() -> int:
         manifest = load(path)
         workload = (
             load(ROOT / "examples/workloads/dag_alibaba_sample.json")
-            if manifest["hypothesis"] != "H3"
+            if manifest["hypothesis"] == "H2"
             else None
         )
         if manifest["hypothesis"] != "H3":
@@ -67,7 +67,8 @@ def main() -> int:
             manifest, workload=workload, network_trace=by_trace[manifest["network_trace_id"]]
         )
     for path in sorted((EXPERIMENTS / "examples").glob("*_metrics.json")):
-        validate_metric_record(load(path))
+        run_path = path.with_name(path.name.removesuffix("_metrics.json") + "_run.json")
+        validate_metric_record(load(path), manifest=load(run_path))
     # Parse every committed asset, including source records and reviewer statuses.
     json_files = list(EXPERIMENTS.rglob("*.json")) + list((ROOT / "docs/ip1").rglob("*.json"))
     for path in json_files:

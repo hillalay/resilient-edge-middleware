@@ -38,6 +38,17 @@ def validate_manifest(
     window = manifest["measurement_window"]
     if window["end_ms"] <= window["start_ms"]:
         raise ValueError("invalid measurement window")
+    if manifest["hypothesis"] == "H1" and manifest["provenance"] == "SYNTHETIC_EXAMPLE":
+        scenarios = load(EXPERIMENTS / "configs/h1_minimum.json")["scenarios"]
+        scenario = next((s for s in scenarios if s["scenario_id"] == manifest["scenario_id"]), None)
+        if scenario is None:
+            raise ValueError("unknown H1 example scenario")
+        if workload is None:
+            workload = load(ROOT / scenario["workload_template_path"])
+        if workload["config"]["mode"] != scenario["mode"]:
+            raise ValueError("H1 example workload mode mismatch")
+        if manifest["network_trace_id"] != scenario["trace_id"]:
+            raise ValueError("H1 example network trace mismatch")
     if workload is not None:
         validate(workload)
         task_definitions(workload)  # Existing TaskDefinition/ResourceRequirements, no copies.
@@ -96,10 +107,11 @@ def validate_metric_record(
     validate_schema(record, "metrics.schema.json")
     if measured_only and record["provenance"] != "MEASURED":
         raise ValueError("synthetic metrics cannot enter measured reports")
-    if record["provenance"] == "MEASURED":
-        if manifest is None:
-            raise ValueError("measured metrics require an executed evidence manifest")
-        validate_manifest(manifest, measured_only=True)
+    measured = record["provenance"] == "MEASURED"
+    if measured and manifest is None:
+        raise ValueError("measured metrics require an executed evidence manifest")
+    if manifest is not None:
+        validate_manifest(manifest, measured_only=measured)
         if any(
             record[key] != manifest[key] for key in ("experiment_id", "hypothesis", "provenance")
         ):
@@ -117,6 +129,10 @@ def validate_metric_record(
             raise ValueError("input readiness ratio/count mismatch")
     elif (values["latency_ms"] is None) != (values["status"] in {"failed", "timeout"}):
         raise ValueError("failed/successful reconnection latency mismatch")
+    elif values["status"] == "fallback_full" and (
+        manifest is None or manifest["handshake_mode"] != "resumption"
+    ):
+        raise ValueError("fallback requires a resumption manifest")
 
 
 def validate_information(
@@ -146,17 +162,21 @@ def validate_information(
             raise ValueError("observation exceeds normalized observation TTL")
         if observation.get("is_future_ground_truth") is not False:
             raise ValueError("future ground truth must be explicitly excluded")
-        if name in {"estimated_duration", "connection_risk"}:
+        if name in {"estimated_duration", "connection_risk", "estimated_communication_cost"}:
             if observation.get("estimation_basis") not in {"training_only", "observed_history"}:
                 raise ValueError("estimate requires training-only or past-observation lineage")
-            if timestamp(observation["fit_cutoff_ms"]) > now:
+            if timestamp(observation.get("fit_cutoff_ms")) > observed:
                 raise ValueError("estimator fit includes future data")
-        cost = observation["acquisition_cost_bytes"]
+        cost = observation.get("acquisition_cost_bytes")
         if type(cost) is not int or cost < 0:
             raise ValueError("invalid information acquisition cost")
-        if observation["scope"] not in {"local", "connected_component", "collected_global"}:
+        scope = observation.get("scope")
+        if scope not in ("local", "connected_component", "collected_global"):
             raise ValueError("current state behind a partition is unavailable")
-        if observation["scope"] != "local" and cost == 0:
+        required_scope = matrix["snapshot_scopes"].get(name)
+        if required_scope is not None and scope != required_scope:
+            raise ValueError(f"{name} requires {required_scope} acquisition")
+        if scope != "local" and cost == 0:
             raise ValueError("remote information cannot be free")
     if any(rule["required"] and name not in names for name, rule in contract.items()):
         raise ValueError("missing required decision information")

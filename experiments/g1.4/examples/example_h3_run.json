@@ -9,6 +9,7 @@
   "algorithm_id": "tls-endpoint",
   "replication_id": 1,
   "pair_id": "h3-s1-r1",
+  "peer_id": "synthetic-linux-peer-1",
   "random_seed": 42001,
   "network_trace_id": "reconnect-low-rtt",
   "network_trace_fingerprint": "516854ef801085756fede809756d37eefb7c3262686b19802e025ba489f4c451",

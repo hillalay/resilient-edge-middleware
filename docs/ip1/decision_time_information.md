@@ -53,14 +53,19 @@ Collector dönüşümü güvenilir değilse uzak observed_at ile yaş kıyaslanm
 bilgi güncel varsayılmaz, yöntem bekler veya ilgili senaryoda uygulanamaz olur.
 
 Her kayıtta `data_cutoff_ms <= observed_ms <= received_ms <= t <= expires_ms`
-olmalı. Tahminin `fit_cutoff_ms <= t` olması ve `estimation_basis` değerinin
+olmalı. Tahminin `fit_cutoff_ms <= observed_ms` olması ve `estimation_basis` değerinin
 training_only veya observed_history olması gerekir. Tahminin ileriye ilişkin
 hedef penceresi bulunabilir; bunun gerçek geleceği bildiği iddia edilemez.
 Validator zaman/lineage metadata tutarlılığını sınar; yanlış beyan edilmiş bir
 collector'ın veriyi gerçekte nereden ürettiğini kriptografik olarak kanıtlamaz.
 
-Yerel veri okumasında ağ baytı sıfır olabilir; uzak bilgi için acquisition_cost_bytes
-pozitif olmak zorundadır. HEFT'in tam snapshot toplama, timeout ve dağıtım
+Süre, bağlantı riski ve iletişim maliyeti tahminlerinin üçünde de
+`estimation_basis` ve `fit_cutoff_ms` zorunludur. `scope`, bilginin
+edinildiği kapsamı gösterir. `global_state` için `collected_global`,
+`neighbor_state` için `connected_component` kullanılır. Önbellekten yeniden
+okunan uzak bilgi ilk edinme kapsamını ve pozitif `acquisition_cost_bytes`
+değerini korur. Tekrar okuma yeni bir ağ aktarımı sayılmaz. Gerçekten yerel
+bilginin ağ maliyeti sıfır olabilir. HEFT'in tam snapshot toplama, timeout ve dağıtım
 maliyeti; CBBA/CC-OPI teklif/eşitleme mesajları ayrı ölçülür. Başlangıç roster ve
 plan yayın maliyeti her yöntemde aynı şekilde kaydedilir; kesinti arkasındaki
 güncel global durum ücretsiz doldurulamaz. Pinned başlangıç koşulları ayrı

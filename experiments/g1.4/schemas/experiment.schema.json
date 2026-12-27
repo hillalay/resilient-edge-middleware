@@ -48,7 +48,11 @@
     },
     "pair_id": {
       "type": "string",
-      "minLength": 1
+      "pattern": "\\S"
+    },
+    "peer_id": {
+      "type": "string",
+      "pattern": "\\S"
     },
     "random_seed": {
       "type": "integer",
@@ -236,7 +240,8 @@
       },
       "then": {
         "required": [
-          "handshake_mode"
+          "handshake_mode",
+          "peer_id"
         ]
       }
     },

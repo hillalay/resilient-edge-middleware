@@ -108,10 +108,17 @@ def completion_metrics(
     }
 
 
+def _identifier(value: Any, name: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"nonempty {name} required")
+    return value
+
+
 def input_readiness_metrics(
     initial_missing: Mapping[str, Sequence[str]],
     verified_blocks: Sequence[Mapping[str, Any]],
     *,
+    task_targets: Mapping[str, str],
     start_ms: int,
     end_ms: int,
 ) -> dict[str, Any]:
@@ -119,47 +126,51 @@ def input_readiness_metrics(
 
     Hashes identify required content-addressed blocks. A collector marks a
     block verified only after the existing content-manifest integrity check.
-    A shared verified block can satisfy multiple tasks, but useful bytes are
-    counted once. New arrivals are absent from the frozen cohort.
+    task_targets freezes the receiving node of each task at contact start.
+    Useful bytes are counted once per (node_id, block_hash).
     """
     start, end = timestamp(start_ms), timestamp(end_ms)
     if end <= start:
         raise ValueError("invalid contact window")
-    for values in initial_missing.values():
+    cohort: dict[str, set[tuple[str, str]]] = {}
+    for task, values in initial_missing.items():
+        node = _identifier(task_targets.get(task), "target node_id")
         if len(values) != len(set(values)):
             raise ValueError("duplicate required block")
         for digest in values:
             _hash(digest)
-    cohort = {task: set(values) for task, values in initial_missing.items() if values}
-    required = set().union(*cohort.values()) if cohort else set()
-    seen: dict[str, int] = {}
+        if values:
+            cohort[task] = {(node, digest) for digest in values}
+    required = {key for keys in cohort.values() for key in keys}
+    seen: set[tuple[str, str]] = set()
+    sizes: dict[str, int] = {}
     useful = redundant = wire = 0
     for block in verified_blocks:
         digest = block["block_hash"]
         _hash(digest)
+        key = (_identifier(block.get("node_id"), "receiving node_id"), digest)
         began, verified = timestamp(block["started_ms"]), timestamp(block["verified_ms"])
         if verified < began:
             raise ValueError("verification precedes transfer")
         size = block["received_bytes"]
         full_size = block["block_size_bytes"]
-        if type(size) is not int or type(full_size) is not int or not 0 <= size <= full_size:
+        if type(full_size) is not int or full_size <= 0:
+            raise ValueError("block size must be positive")
+        if type(size) is not int or not 0 <= size <= full_size:
             raise ValueError("invalid byte counts")
         if type(block["hash_valid"]) is not bool:
             raise ValueError("hash verification must be boolean")
         if began < start or verified > end:
             continue
         wire += size
-        if block["hash_valid"] and size == full_size and digest in required:
-            if digest in seen:
-                if seen[digest] != full_size:
-                    raise ValueError("same content hash has conflicting sizes")
-                redundant += size
-            else:
-                seen[digest] = full_size
-                useful += size
-        else:
+        if sizes.setdefault(digest, full_size) != full_size:
+            raise ValueError("same content hash has conflicting sizes")
+        if not block["hash_valid"] or size != full_size or key not in required or key in seen:
             redundant += size
-    ready = sorted(task for task, hashes in cohort.items() if hashes <= seen.keys())
+            continue
+        seen.add(key)
+        useful += size
+    ready = sorted(task for task, keys in cohort.items() if keys <= seen)
     return {
         "initial_missing_task_count": len(cohort),
         "newly_ready_task_count": len(ready),
@@ -174,6 +185,13 @@ def input_readiness_metrics(
 
 def secure_latency(record: Mapping[str, Any]) -> int | None:
     """Actual secure application-data milestone, including authentication/revocation."""
+    for key in ("pair_id", "peer_id"):
+        _identifier(record.get(key), key)
+    mode = record.get("mode")
+    if mode not in ("full", "resumption"):
+        raise ValueError("invalid handshake mode")
+    if mode == "full" and record["status"] == "fallback_full":
+        raise ValueError("only resumption can fall back to full")
     started = timestamp(record["request_ms"])
     ended = record.get("secure_data_ms")
     deadline = timestamp(record["cutoff_ms"])
@@ -193,7 +211,7 @@ def secure_latency(record: Mapping[str, Any]) -> int | None:
         raise ValueError("security controls must remain enabled")
     if record.get("early_data") is not False:
         raise ValueError("0-RTT is outside the matched resumption estimand")
-    if record.get("mode") == "resumption" and record["status"] == "success":
+    if mode == "resumption" and record["status"] == "success":
         if not all(record.get(key) is True for key in ("session_valid", "ticket_valid")):
             raise ValueError("resumption requires a valid session and ticket")
     return ended - started
@@ -203,12 +221,12 @@ def paired_latency_difference(full: Mapping[str, Any], resumed: Mapping[str, Any
     """Positive means resumption was faster; fallback is a separate outcome."""
     if full.get("mode") != "full" or resumed.get("mode") != "resumption":
         raise ValueError("full/resumption pairing required")
-    for key in ("pair_id", "security_configuration", "network_trace_fingerprint"):
-        if key not in full or full[key] != resumed.get(key):
+    a, b = secure_latency(full), secure_latency(resumed)
+    for key in ("pair_id", "peer_id", "security_configuration", "network_trace_fingerprint"):
+        if not full.get(key) or full[key] != resumed.get(key):
             raise ValueError(f"mismatched {key}")
     if full["cutoff_ms"] - full["request_ms"] != resumed["cutoff_ms"] - resumed["request_ms"]:
         raise ValueError("mismatched reconnection budgets")
-    a, b = secure_latency(full), secure_latency(resumed)
     if a is None or b is None or resumed["status"] == "fallback_full":
         return None
     return a - b

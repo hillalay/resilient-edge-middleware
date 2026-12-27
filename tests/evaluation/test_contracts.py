@@ -3,6 +3,7 @@
 import copy
 import hashlib
 import json
+from pathlib import Path
 
 import pytest
 
@@ -146,9 +147,48 @@ def test_workload_and_network_identity_checked_against_assets():
     workload = load(ROOT / "examples/workloads/dag_alibaba_sample.json")
     with pytest.raises(ValueError, match="workload fingerprint"):
         validate_manifest(run | {"workload_fingerprint": "f" * 64}, workload=workload)
-    trace = load(EXPERIMENTS / "configs/network_traces.json")["traces"][0]
+    traces = load(EXPERIMENTS / "configs/network_traces.json")["traces"]
+    trace = next(t for t in traces if t["trace_id"] == run["network_trace_id"])
     with pytest.raises(ValueError, match="network trace fingerprint"):
         validate_manifest(run | {"network_trace_fingerprint": "f" * 64}, network_trace=trace)
+
+
+def test_dag_example_cannot_claim_independent_scenario():
+    workload = load(ROOT / "examples/workloads/dag_alibaba_sample.json")
+    with pytest.raises(ValueError, match="mode"):
+        validate_manifest(example() | {"scenario_id": "h1-1"}, workload=workload)
+
+
+def test_dag_example_cannot_use_the_independent_network_trace():
+    with pytest.raises(ValueError, match="network trace mismatch"):
+        validate_manifest(example() | {"network_trace_id": "stable-4"})
+
+
+def test_h3_manifest_requires_the_same_peer():
+    full = example("h3")
+    resumed = full | {"experiment_id": "resumed", "handshake_mode": "resumption"}
+    with pytest.raises(ValueError, match="frozen controls"):
+        validate_pair(full, resumed | {"peer_id": "other"})
+    del full["peer_id"]
+    with pytest.raises(ValueError, match="peer_id"):
+        validate_manifest(full)
+
+
+def test_h3_manifest_cannot_allow_stale_revocation_data():
+    run = example("h3")
+    run["security_configuration"]["revocation_policy"] = "allow-stale"
+    with pytest.raises(ValueError, match="revocation_policy"):
+        validate_manifest(run)
+
+
+def test_fallback_summary_requires_a_resumption_manifest():
+    record = load(EXPERIMENTS / "examples/example_h3_metrics.json")
+    record["metrics"]["status"] = "fallback_full"
+    full = example("h3")
+    for manifest in (None, full):
+        with pytest.raises(ValueError, match="resumption manifest"):
+            validate_metric_record(record, manifest=manifest)
+    validate_metric_record(record, manifest=full | {"handshake_mode": "resumption"})
 
 
 def test_valid_information_is_past_only_and_required_fields_present():
@@ -194,12 +234,46 @@ def test_information_time_freshness_truth_and_remote_cost_gates(change):
         validate_information("greedy", 10, obs)
 
 
-def test_estimates_require_training_only_lineage_and_nonfuture_fit():
-    for change in ({"estimation_basis": "heldout_realized_duration"}, {"fit_cutoff_ms": 11}):
+@pytest.mark.parametrize(
+    "algorithm,field,scope",
+    [
+        ("heft", "global_state", "collected_global"),
+        ("cbba", "neighbor_state", "connected_component"),
+        ("proposed", "neighbor_state", "connected_component"),
+    ],
+)
+def test_snapshot_requires_matching_scope_and_positive_cost(algorithm, field, scope):
+    obs = observations(algorithm)
+    item = next(o for o in obs if o["name"] == field)
+    wrong = "connected_component" if scope == "collected_global" else "collected_global"
+    for source, cost in (("local", 0), ("local", 10), (wrong, 10), (scope, 0)):
+        item.update(scope=source, acquisition_cost_bytes=cost)
+        with pytest.raises(ValueError):
+            validate_information(algorithm, 10, obs)
+    item.update(scope=scope, acquisition_cost_bytes=10)
+    validate_information(algorithm, 10, obs)
+
+
+@pytest.mark.parametrize("field", ["estimated_duration", "estimated_communication_cost"])
+def test_estimates_require_training_only_lineage_and_nonfuture_fit(field):
+    for change in (
+        {"estimation_basis": "heldout_realized_duration"},
+        {"fit_cutoff_ms": 11},
+        {"fit_cutoff_ms": 7},  # After observation, even if before the decision.
+    ):
         obs = observations()
-        next(o for o in obs if o["name"] == "estimated_duration").update(change)
+        next(o for o in obs if o["name"] == field).update(change)
         with pytest.raises(ValueError):
             validate_information("greedy", 10, obs)
+
+
+@pytest.mark.parametrize("field", ["fit_cutoff_ms", "estimation_basis"])
+def test_communication_estimate_requires_lineage(field):
+    obs = observations()
+    estimate = next(o for o in obs if o["name"] == "estimated_communication_cost")
+    del estimate[field]
+    with pytest.raises(ValueError):
+        validate_information("greedy", 10, obs)
 
 
 def test_minimum_and_extended_run_counts():
@@ -214,10 +288,43 @@ def test_minimum_and_extended_run_counts():
         matrix_summary(m)
 
 
+def evidence_digest(path: Path) -> str:
+    data = path.read_bytes()
+    if path.suffix in {".txt", ".json", ".csv", ".svg"}:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
+
+
+def test_only_text_line_endings_are_normalized(tmp_path):
+    expected = hashlib.sha256(b"a,b\n1,2\n").hexdigest()
+    path = tmp_path / "results.csv"
+    path.write_bytes(b"a,b\r\n1,2\r\n")
+    assert evidence_digest(path) == expected
+    path.write_bytes(b"a,b\r\n1,3\r\n")
+    assert evidence_digest(path) != expected
+    binary = tmp_path / "sample.bin"
+    binary.write_bytes(b"a,b\r\n1,2\r\n")
+    assert evidence_digest(binary) != expected
+
+
 def test_existing_g13_measured_evidence_hashes_unchanged():
     directory = ROOT / "docs/workloads/evidence"
     for name, expected in load(directory / "files.sha256.json").items():
-        assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == expected, name
+        assert evidence_digest(directory / name) == expected, name
+
+
+def test_markdown_reader_does_not_depend_on_default_encoding(monkeypatch):
+    from edge_middleware.evaluation.__main__ import documentation_links
+
+    original = Path.read_text
+
+    def read_text(path, encoding=None, **kwargs):
+        if path.suffix == ".md" and encoding is None:
+            raise AssertionError("implicit Markdown encoding")
+        return original(path, encoding=encoding, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", read_text)
+    assert documentation_links() > 0
 
 
 @pytest.mark.integration

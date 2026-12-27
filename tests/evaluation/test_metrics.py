@@ -40,8 +40,9 @@ def completion(attempts=(), events=(), offered=None):
     )
 
 
-def block(digest=HASH_A, received=10, full=10, valid=True, start=1, end=10):
+def block(digest=HASH_A, received=10, full=10, valid=True, start=1, end=10, node="node-1"):
     return {
+        "node_id": node,
         "block_hash": digest,
         "received_bytes": received,
         "block_size_bytes": full,
@@ -64,6 +65,7 @@ def reconnection(mode="full", latency=120, status="success"):
         "session_valid": True,
         "ticket_valid": True,
         "pair_id": "synthetic-pair-1",
+        "peer_id": "peer-1",
         "security_configuration": {"kind": "classical"},
         "network_trace_fingerprint": HASH_A,
     }
@@ -80,7 +82,8 @@ def test_normal_completion_and_success_is_authoritative():
 def test_empty_denominators_are_undefined():
     assert completion(offered={})["completion_ratio"] is None
     assert ratio(0, 0) is None
-    assert input_readiness_metrics({}, [], start_ms=0, end_ms=100)["input_readiness_ratio"] is None
+    result = input_readiness_metrics({}, [], task_targets={}, start_ms=0, end_ms=100)
+    assert result["input_readiness_ratio"] is None
 
 
 @pytest.mark.parametrize("status,finish", [("failed", 20), ("cancelled", 20), ("running", None)])
@@ -148,7 +151,9 @@ def test_unknown_and_duplicate_attempts_rejected():
     [([], 0), ([block(received=5)], 0), ([block(valid=False)], 0), ([block()], 1)],
 )
 def test_missing_partial_corrupt_and_verified_input(events, expected):
-    result = input_readiness_metrics({"task-1": [HASH_A]}, events, start_ms=0, end_ms=100)
+    result = input_readiness_metrics(
+        {"task-1": [HASH_A]}, events, task_targets={"task-1": "node-1"}, start_ms=0, end_ms=100
+    )
     assert result["newly_ready_task_count"] == expected
 
 
@@ -156,6 +161,7 @@ def test_shared_block_and_repeated_block_bytes():
     result = input_readiness_metrics(
         {"task-1": [HASH_A], "task-2": [HASH_A], "already-ready": []},
         [block(), block()],
+        task_targets={"task-1": "node-1", "task-2": "node-1", "already-ready": "node-1"},
         start_ms=0,
         end_ms=100,
     )
@@ -166,20 +172,59 @@ def test_shared_block_and_repeated_block_bytes():
     assert result["observed_transfer_bytes"] == 20
 
 
+def test_readiness_and_useful_bytes_are_scoped_to_the_target():
+    missing = {"A": [HASH_A], "B": [HASH_A]}
+    targets = {"A": "node-1", "B": "node-2"}
+    events = [block()]
+    first = input_readiness_metrics(missing, events, task_targets=targets, start_ms=0, end_ms=100)
+    assert first["ready_task_ids"] == ["A"]
+    assert first["input_readiness_ratio"] == 0.5
+    events.append(block(node="node-2"))
+    both = input_readiness_metrics(missing, events, task_targets=targets, start_ms=0, end_ms=100)
+    assert both["ready_task_ids"] == ["A", "B"]
+    assert both["useful_bytes"] == 20
+
+
+@pytest.mark.parametrize("targets", [{}, {"A": " "}, {"A": None}])
+def test_missing_target_rejected(targets):
+    with pytest.raises(ValueError):
+        input_readiness_metrics(
+            {"A": [HASH_A]}, [block()], task_targets=targets, start_ms=0, end_ms=100
+        )
+
+
 def test_all_missing_inputs_must_be_verified_before_contact_ends():
     result = input_readiness_metrics(
-        {"task-1": [HASH_A, HASH_B]}, [block(), block(HASH_B, end=101)], start_ms=0, end_ms=100
+        {"task-1": [HASH_A, HASH_B]},
+        [block(), block(HASH_B, end=101)],
+        task_targets={"task-1": "node-1"},
+        start_ms=0,
+        end_ms=100,
     )
     assert result["input_readiness_ratio"] == 0
 
 
 @pytest.mark.parametrize(
     "change",
-    [{"block_hash": "invalid"}, {"received_bytes": -1}, {"verified_ms": 0}, {"hash_valid": 1}],
+    [
+        {"block_hash": "invalid"},
+        {"received_bytes": -1},
+        {"verified_ms": 0},
+        {"hash_valid": 1},
+        {"received_bytes": 0, "block_size_bytes": 0},
+        {"node_id": None},
+        {"node_id": " "},
+    ],
 )
 def test_invalid_input_hash_bytes_order_or_verification(change):
     with pytest.raises(ValueError):
-        input_readiness_metrics({"task-1": [HASH_A]}, [block() | change], start_ms=0, end_ms=100)
+        input_readiness_metrics(
+            {"task-1": [HASH_A]},
+            [block() | change],
+            task_targets={"task-1": "node-1"},
+            start_ms=0,
+            end_ms=100,
+        )
 
 
 @pytest.mark.parametrize("resumed,expected", [(80, 40), (160, -40), (120, 0)])
@@ -202,6 +247,31 @@ def test_fallback_full_is_separate_from_successful_resumption():
     assert paired_latency_difference(reconnection(), fallback) is None
 
 
+def test_full_cannot_be_a_fallback():
+    invalid = reconnection(status="fallback_full")
+    with pytest.raises(ValueError):
+        secure_latency(invalid)
+    with pytest.raises(ValueError):
+        paired_latency_difference(invalid, reconnection("resumption", 80))
+
+
+@pytest.mark.parametrize("field", ["mode", "pair_id", "peer_id"])
+def test_missing_tls_fields_rejected(field):
+    record = reconnection()
+    del record[field]
+    with pytest.raises(ValueError):
+        secure_latency(record)
+
+
+@pytest.mark.parametrize("field", ["pair_id", "peer_id"])
+@pytest.mark.parametrize("invalid", [None, "", " ", 1])
+def test_two_equal_invalid_identifiers_cannot_make_a_pair(field, invalid):
+    with pytest.raises(ValueError):
+        paired_latency_difference(
+            reconnection() | {field: invalid}, reconnection("resumption", 80) | {field: invalid}
+        )
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -212,6 +282,7 @@ def test_fallback_full_is_separate_from_successful_resumption():
         {"early_data": True},
         {"ticket_valid": False},
         {"session_valid": False},
+        {"mode": "unknown", "ticket_valid": False},
     ],
 )
 def test_negative_late_or_unsafe_reconnection_cannot_be_success(change):
@@ -223,6 +294,7 @@ def test_negative_late_or_unsafe_reconnection_cannot_be_success(change):
     "change",
     [
         {"pair_id": "other"},
+        {"peer_id": "other"},
         {"network_trace_fingerprint": HASH_B},
         {"security_configuration": {"kind": "hybrid"}},
         {"cutoff_ms": 500},
@@ -269,5 +341,11 @@ def test_real_shared_content_model_verification_feeds_h2_without_new_domain_mode
     for candidate, expected in ((payload, 1), (b"corrupt bytes", 0)):
         verified = verify_content(manifest, (candidate,))
         event = block(digest, len(payload), len(payload), verified)
-        result = input_readiness_metrics({task.task_id: [digest]}, [event], start_ms=0, end_ms=100)
+        result = input_readiness_metrics(
+            {task.task_id: [digest]},
+            [event],
+            task_targets={task.task_id: "node-1"},
+            start_ms=0,
+            end_ms=100,
+        )
         assert result["newly_ready_task_count"] == expected

@@ -70,21 +70,25 @@ küçültülmez. Bu koşulun dışı ayrı, önceden ilan edilmiş bir stratum g
 Her karşılaştırıcı aynı binding, content manifest/layout, chunk boyutu, eksik
 blok listesi ve ilk node cache snapshot'ından başlar. Hash biçimi kontrolü
 bayt doğrulaması değildir. G-1.2 ContentManifest/verify_content ile doğrulanan
-blok için trusted collector `hash_valid=true` üretir. Kısmi/bozuk içerik
-readiness kazandırmaz. Aynı doğrulanmış blok iki görevin son eksik girdisiyse
-iki görev hazır olabilir; useful bytes bir kez sayılır. Böyle bir görev
-DAG predecessor'ı kabul edilmemişse runnable değildir; readiness ve runnable
-farklı metriklerdir. Transfer devam ederken cutoff'ta partial snapshot alınır;
+blok için trusted collector `hash_valid=true` üretir. Kısmi veya bozuk içerik
+hazırlık sağlamaz. Sıfır boyutlu blok kaydı geçersizdir.
+
+Temas başında her görevin hedefi `task_targets[task_id]` ile sabitlenir.
+Blok olayındaki `node_id` alıcı cihazı gösterir. Hazırlık ve faydalı baytlar
+`(node_id, block_hash)` başına hesaplanır. Farklı cihazlardaki iki görev aynı
+bloğu bekliyorsa yalnız ilk cihaza teslimat oranı 1/2 yapar. Tüm girdileri
+hazır olan görev, öncül sonucu kabul edilene kadar çalıştırılamaz.
+Transfer devam ederken cutoff'ta partial snapshot alınır;
 sonradan biten paket pencere öncesi tamamlanmış gibi sayılmaz.
 
-Örnek: başlangıçta A ve B görevlerinin ikisi de aynı 10 byte bloğu bekliyor;
-blok tam doğrulanırsa IRR=2/2=1 ve useful=10 byte. Tekrar aktarımı useful'i
+Örnek olarak aynı cihazda A ve B görevleri aynı 10 byte bloğu bekliyor.
+Blok tam doğrulanırsa IRR=2/2=1 ve useful=10 byte. Tekrar aktarımı useful'i
 20 yapmaz. Yalnız 5 byte gelirse IRR=0, partial ilerleme ayrı raporlanır.
 Boş başlangıç cohort'u null/UNDEFINED'dır.
 
 | İkincil metrik | Tanım / birim | Kaynak, pencere ve aggregation | Edge case / örnek |
 | --- | --- | --- | --- |
-| Useful bytes | Başlangıç eksik kümesini karşılayan benzersiz doğrulanmış blok byte | İlk tam doğrulama, contact sonuna kadar; content hash ile tekilleştirme | Shared 10 byte iki görevde useful10 |
+| Useful bytes | Başlangıç eksiklerini karşılayan doğrulanmış blok baytları | Temas bitimine kadar alıcı ve blok hash'i başına ilk tam doğrulama | 10 bayt aynı alıcıda iki görev için 10, iki ayrı alıcıya teslimde 20 |
 | Redundant/unusable bytes | Payload byte − useful byte, byte | Retry, bozuk, kısmi veya cohort dışı payload ayrı alt etiketlerle | 10 ilk+10 retry→10 redundant; wire header ayrıca |
 | Sync completion time | Bütün başlangıç eksikleri hazır anı − contact start, ms | Contact kolektörü; tüm cohort hazır değilse right-censored | start0,end100,sonready70→70; eksikse100,censored |
 | Newly runnable tasks | Yeni input-ready AND accepted-dependencies görev sayısı, adet | Girdi ve yetkili dependency snapshot birleşimi | İki ready görevden biri predecessor bekliyorsa runnable1 |
@@ -110,6 +114,21 @@ reddedilir. Başarısız/timeout bağlantı latency'si null; başarı oranının
 paydasından çıkarılmaz. İki kolun da başarılı olduğu eşlerde
 `ΔT = T_full − T_resumption`; pozitif fark resumption lehinedir.
 Örnek full120/resumed80→Δ40 ms; full120/resumed160→−40 ms.
+
+İki kolda da aynı, boş olmayan `pair_id` (deneme çifti) ve `peer_id` (karşı
+uç) kullanılır. Olayın `mode` alanı manifestteki `handshake_mode` ile aynı
+olmalıdır. Yalnız `resumption` girişimi `fallback_full` ile sonuçlanabilir.
+
+CRL güncelliği doğrulanamıyorsa oturum sürdürme ve yeniden katılım bekletilir.
+Güncel imzalı CRL elde edildiğinde kimlik ve iptal durumu yeniden doğrulanır,
+iptal edilmiş kimlik reddedilir. Geçerli kimlikle yeniden katılım için tam
+el sıkışma (full handshake) uygulanır. Bu sonuç başarılı oturum sürdürme
+olarak sayılmaz.
+
+İlk PQC ölçümleri güçlü Linux edge düğümlerinde yapılır. ESP32-C6 ayrıca
+korunan gateway bağlantısıyla katılır. Doğrudan ESP32-C6 üzerinde PQC
+ikincil fizibilite deneyidir. [Donanım rolleri](hardware_requirements.md)
+uyarınca gateway ve MCU ölçümleri ayrı raporlanır.
 
 Profil içi karşılaştırmada kimlik doğrulama seviyesi, revocation snapshot ve
 geçerlilik politikası, cipher/authentication parametreleri, ticket yaşamı,
