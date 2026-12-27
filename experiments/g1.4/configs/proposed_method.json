@@ -1,0 +1,33 @@
+{
+  "schema_version": "g1.4.proposed.v1",
+  "provenance": "PLANNED",
+  "parameter_status": "PROVISIONAL",
+  "implementation_status": "NOT_IMPLEMENTED",
+  "weights": {
+    "resource": 0.3,
+    "risk": 0.2,
+    "input": 0.3,
+    "queue": 0.2
+  },
+  "resource_subweights": {
+    "cpu_availability": 0.4,
+    "ram_availability": 0.3,
+    "estimated_execution_time": 0.3
+  },
+  "hard_constraints": [
+    "capabilities",
+    "cpu_millicores",
+    "ram_bytes",
+    "class_specific_ownership",
+    "accepted_dependencies_before_dispatch",
+    "verified_bound_inputs_before_start"
+  ],
+  "ablation_remove": {
+    "A0": null,
+    "A1": "resource",
+    "A2": "risk",
+    "A3": "input"
+  },
+  "calibration_partition": "training-only; parameters frozen before held-out scenario evaluation",
+  "normalization": "training-fixed bounds, clamp [0,1], missing/invalid denominator -> candidate waits; lower cost -> 1-cost; no test-set fit"
+}

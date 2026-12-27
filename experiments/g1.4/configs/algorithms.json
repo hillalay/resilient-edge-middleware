@@ -1,0 +1,230 @@
+{
+  "schema_version": "g1.4.algorithms.v1",
+  "provenance": "PLANNED",
+  "algorithms": [
+    {
+      "algorithm_id": "static",
+      "hypotheses": [
+        "H1"
+      ],
+      "reference": "project-defined",
+      "variant": "task-ID SHA256 modulo sorted frozen node roster; no resource-based remap",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    },
+    {
+      "algorithm_id": "greedy",
+      "hypotheses": [
+        "H1"
+      ],
+      "reference": "project-defined",
+      "variant": "minimum predicted local finish incl input transfer and queue; deterministic node-ID tie",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    },
+    {
+      "algorithm_id": "heft",
+      "hypotheses": [
+        "H1"
+      ],
+      "reference": "10.1109/71.993206",
+      "variant": "whole released DAG batch; upward rank and insertion-based earliest finish; connected snapshot gate",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    },
+    {
+      "algorithm_id": "cbba",
+      "hypotheses": [
+        "H1"
+      ],
+      "reference": "10.1109/TRO.2009.2022423",
+      "variant": "bundle construction and winner consensus; connected temporal communication gate",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    },
+    {
+      "algorithm_id": "ccopi",
+      "hypotheses": [
+        "H1"
+      ],
+      "reference": "https://arxiv.org/abs/2609.19208v1",
+      "variant": "CC-OPI original UAV semantics retained for review; edge adaptation requires explicit implementation",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    },
+    {
+      "algorithm_id": "proposed",
+      "hypotheses": [
+        "H1"
+      ],
+      "reference": "project-provisional",
+      "variant": "eligible-first normalized resource/risk/input/queue scoring",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    },
+    {
+      "algorithm_id": "proposed-a1",
+      "hypotheses": [
+        "H1"
+      ],
+      "reference": "project-provisional",
+      "variant": "remove resource score; preserve hard resource/capability checks",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    },
+    {
+      "algorithm_id": "proposed-a2",
+      "hypotheses": [
+        "H1"
+      ],
+      "reference": "project-provisional",
+      "variant": "remove risk score; preserve observation freshness",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    },
+    {
+      "algorithm_id": "proposed-a3",
+      "hypotheses": [
+        "H1"
+      ],
+      "reference": "project-provisional",
+      "variant": "remove input score; preserve input-binding and readiness checks",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    },
+    {
+      "algorithm_id": "fixed-priority",
+      "hypotheses": [
+        "H2"
+      ],
+      "reference": "project-defined",
+      "variant": "fixed descending task priority then content-hash order",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    },
+    {
+      "algorithm_id": "adaptive-priority",
+      "hypotheses": [
+        "H2"
+      ],
+      "reference": "project-provisional",
+      "variant": "marginal runnable-task gain; priority then content hash ties",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    },
+    {
+      "algorithm_id": "deadline-priority",
+      "hypotheses": [
+        "H2"
+      ],
+      "reference": "project-defined",
+      "variant": "earliest configured deadline; missing deadline last; hash ties",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    },
+    {
+      "algorithm_id": "utility-per-byte",
+      "hypotheses": [
+        "H2"
+      ],
+      "reference": "project-provisional",
+      "variant": "marginal complete-task utility per remaining verified byte",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    },
+    {
+      "algorithm_id": "tls-endpoint",
+      "hypotheses": [
+        "H3"
+      ],
+      "reference": "RFC8446",
+      "variant": "full handshake versus 1-RTT ticket resumption under equal controls",
+      "implementation_status": "NOT_IMPLEMENTED",
+      "decision_trigger": "arrival/readiness/timeout/topology event; H2 block boundary; H3 reconnect request",
+      "tie_breaking": "task_id then worker_node_id; H2 content_hash; documented batch rank ties by task_id",
+      "safety_wrapper": "shared capability, hard CPU/RAM, accepted-dependency, input-binding, class-specific ownership controls",
+      "missing_information": "wait or mark INAPPLICABLE; never silently replace the algorithm",
+      "information_refresh_ms": 1000,
+      "timeout_ms": 30000,
+      "message_accounting": "all state advertisements, bids, coordination, retries and security bytes charged; local CPU work separately recorded"
+    }
+  ]
+}

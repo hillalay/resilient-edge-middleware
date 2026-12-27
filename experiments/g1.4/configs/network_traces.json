@@ -1,0 +1,129 @@
+{
+  "schema_version": "g1.4.network.v1",
+  "provenance": "PLANNED",
+  "traces": [
+    {
+      "trace_id": "stable-4",
+      "provenance": "PLANNED",
+      "nodes": 4,
+      "rtt_ms": 10,
+      "packet_loss_percent": 0,
+      "bandwidth_mbit_per_second": 10,
+      "contact_duration_ms": 180000,
+      "partition_interval_ms": null,
+      "coordinator_loss_at_ms": null,
+      "intermittent_cycle_ms": null,
+      "seed": 42
+    },
+    {
+      "trace_id": "intermittent-4",
+      "provenance": "PLANNED",
+      "nodes": 4,
+      "rtt_ms": 30,
+      "packet_loss_percent": 1,
+      "bandwidth_mbit_per_second": 5,
+      "contact_duration_ms": 20000,
+      "partition_interval_ms": null,
+      "coordinator_loss_at_ms": null,
+      "intermittent_cycle_ms": [
+        20000,
+        20000
+      ],
+      "seed": 42
+    },
+    {
+      "trace_id": "partition-6",
+      "provenance": "PLANNED",
+      "nodes": 6,
+      "rtt_ms": 50,
+      "packet_loss_percent": 1,
+      "bandwidth_mbit_per_second": 2,
+      "contact_duration_ms": 30000,
+      "partition_interval_ms": [
+        30000,
+        60000
+      ],
+      "coordinator_loss_at_ms": null,
+      "intermittent_cycle_ms": null,
+      "seed": 42
+    },
+    {
+      "trace_id": "coordinator-loss-8",
+      "provenance": "PLANNED",
+      "nodes": 8,
+      "rtt_ms": 50,
+      "packet_loss_percent": 1,
+      "bandwidth_mbit_per_second": 2,
+      "contact_duration_ms": 30000,
+      "partition_interval_ms": null,
+      "coordinator_loss_at_ms": 45000,
+      "intermittent_cycle_ms": null,
+      "seed": 42
+    },
+    {
+      "trace_id": "contact-10s",
+      "provenance": "PLANNED",
+      "nodes": 4,
+      "rtt_ms": 20,
+      "packet_loss_percent": 0,
+      "bandwidth_mbit_per_second": 2,
+      "contact_duration_ms": 10000,
+      "partition_interval_ms": null,
+      "coordinator_loss_at_ms": null,
+      "intermittent_cycle_ms": null,
+      "seed": 42
+    },
+    {
+      "trace_id": "contact-30s",
+      "provenance": "PLANNED",
+      "nodes": 4,
+      "rtt_ms": 20,
+      "packet_loss_percent": 0,
+      "bandwidth_mbit_per_second": 2,
+      "contact_duration_ms": 30000,
+      "partition_interval_ms": null,
+      "coordinator_loss_at_ms": null,
+      "intermittent_cycle_ms": null,
+      "seed": 42
+    },
+    {
+      "trace_id": "contact-20s-loss",
+      "provenance": "PLANNED",
+      "nodes": 4,
+      "rtt_ms": 50,
+      "packet_loss_percent": 2,
+      "bandwidth_mbit_per_second": 1,
+      "contact_duration_ms": 20000,
+      "partition_interval_ms": null,
+      "coordinator_loss_at_ms": null,
+      "intermittent_cycle_ms": null,
+      "seed": 42
+    },
+    {
+      "trace_id": "reconnect-low-rtt",
+      "provenance": "PLANNED",
+      "nodes": 4,
+      "rtt_ms": 10,
+      "packet_loss_percent": 0,
+      "bandwidth_mbit_per_second": 10,
+      "contact_duration_ms": 30000,
+      "partition_interval_ms": null,
+      "coordinator_loss_at_ms": null,
+      "intermittent_cycle_ms": null,
+      "seed": 42
+    },
+    {
+      "trace_id": "reconnect-loss",
+      "provenance": "PLANNED",
+      "nodes": 4,
+      "rtt_ms": 50,
+      "packet_loss_percent": 1,
+      "bandwidth_mbit_per_second": 5,
+      "contact_duration_ms": 30000,
+      "partition_interval_ms": null,
+      "coordinator_loss_at_ms": null,
+      "intermittent_cycle_ms": null,
+      "seed": 42
+    }
+  ]
+}

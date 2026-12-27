@@ -1,0 +1,11 @@
+{
+  "schema_version": "g1.4.metrics.v1",
+  "hypothesis": "H2",
+  "provenance": "SYNTHETIC_EXAMPLE",
+  "experiment_id": "example-h2-1",
+  "metrics": {
+    "input_readiness_ratio": 0.5,
+    "initial_missing_task_count": 2,
+    "newly_ready_task_count": 1
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "schema_version": "g1.4.metrics.v1",
+  "hypothesis": "H3",
+  "provenance": "SYNTHETIC_EXAMPLE",
+  "experiment_id": "example-h3-1",
+  "metrics": {
+    "latency_ms": 120,
+    "status": "success"
+  }
+}

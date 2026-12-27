@@ -1,0 +1,47 @@
+{
+  "checked_on": "2026-12-14",
+  "references": [
+    {
+      "id": "HEFT",
+      "status": "VERIFIED",
+      "title": "Performance-effective and low-complexity task scheduling for heterogeneous computing",
+      "authors": [
+        "H. Topcuoglu",
+        "S. Hariri",
+        "M.-Y. Wu"
+      ],
+      "year": 2002,
+      "doi": "10.1109/71.993206",
+      "url": "https://disco.ethz.ch/courses/fs14/seminar/paper/Jochen/4.pdf"
+    },
+    {
+      "id": "CBBA",
+      "status": "VERIFIED",
+      "title": "Consensus-Based Decentralized Auctions for Robust Task Allocation",
+      "authors": [
+        "Han-Lim Choi",
+        "Luc Brunet",
+        "Jonathan P. How"
+      ],
+      "year": 2009,
+      "doi": "10.1109/TRO.2009.2022423",
+      "url": "https://dspace.mit.edu/entities/publication/b0bf0a05-be3b-433b-9f4b-ce314ed5178b"
+    },
+    {
+      "id": "CC-OPI",
+      "status": "VERIFIED_PREPRINT",
+      "title": "CC-OPI: Online Distributed Task Allocation for UAV Swarms under Communication Constraints",
+      "authors": [
+        "Biao Liu",
+        "Tong Zhang"
+      ],
+      "year": 2026,
+      "submitted": "2026-09-16",
+      "version": "v1",
+      "url": "https://arxiv.org/abs/2609.19208v1",
+      "full_text": "https://arxiv.org/html/2609.19208v1",
+      "edge_implementation": "NOT_IMPLEMENTED",
+      "notes": "Reference verified, not a claim of peer review, reproduced performance, or verified edge adaptation."
+    }
+  ]
+}
