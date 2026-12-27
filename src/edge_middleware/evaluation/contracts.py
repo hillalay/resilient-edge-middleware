@@ -45,6 +45,8 @@ def validate_manifest(
             raise ValueError("unknown H1 example scenario")
         if workload is None:
             workload = load(ROOT / scenario["workload_template_path"])
+            if not isinstance(workload, dict):
+                raise ValueError("H1 workload template must be a JSON object")
         if workload["config"]["mode"] != scenario["mode"]:
             raise ValueError("H1 example workload mode mismatch")
         if manifest["network_trace_id"] != scenario["trace_id"]:
@@ -78,9 +80,14 @@ def validate_manifest(
         raise ValueError("an unimplemented planned algorithm cannot supply measured results")
 
 
-def validate_pair(first: dict[str, Any], second: dict[str, Any]) -> None:
-    validate_manifest(first)
-    validate_manifest(second)
+def validate_pair(
+    first: dict[str, Any],
+    second: dict[str, Any],
+    *,
+    workload: dict[str, Any] | None = None,
+) -> None:
+    validate_manifest(first, workload=workload)
+    validate_manifest(second, workload=workload)
     if first["experiment_id"] == second["experiment_id"]:
         raise ValueError("pair requires distinct run IDs")
     variable = "handshake_mode" if first["hypothesis"] == "H3" else "algorithm_id"
@@ -103,6 +110,7 @@ def validate_metric_record(
     *,
     measured_only: bool = False,
     manifest: dict[str, Any] | None = None,
+    workload: dict[str, Any] | None = None,
 ) -> None:
     validate_schema(record, "metrics.schema.json")
     if measured_only and record["provenance"] != "MEASURED":
@@ -110,8 +118,10 @@ def validate_metric_record(
     measured = record["provenance"] == "MEASURED"
     if measured and manifest is None:
         raise ValueError("measured metrics require an executed evidence manifest")
+    if workload is not None and manifest is None:
+        raise ValueError("workload validation requires a metric's experiment manifest")
     if manifest is not None:
-        validate_manifest(manifest, measured_only=measured)
+        validate_manifest(manifest, workload=workload, measured_only=measured)
         if any(
             record[key] != manifest[key] for key in ("experiment_id", "hypothesis", "provenance")
         ):

@@ -17,7 +17,7 @@ from edge_middleware.evaluation.contracts import (
     validate_metric_record,
     validate_pair,
 )
-from edge_middleware.workloads.plan import task_definitions
+from edge_middleware.workloads.plan import fingerprint, task_definitions
 
 pytestmark = pytest.mark.unit
 
@@ -151,6 +151,58 @@ def test_workload_and_network_identity_checked_against_assets():
     trace = next(t for t in traces if t["trace_id"] == run["network_trace_id"])
     with pytest.raises(ValueError, match="network trace fingerprint"):
         validate_manifest(run | {"network_trace_fingerprint": "f" * 64}, network_trace=trace)
+
+
+@pytest.fixture
+def custom_dag():
+    workload = load(ROOT / "examples/workloads/dag_alibaba_sample.json")
+    workload["tasks"][0]["definition"]["priority"] -= 1
+    assert fingerprint(workload) != example()["workload_fingerprint"]
+    return workload
+
+
+def test_custom_dag_validates_for_both_algorithms(custom_dag):
+    first = example() | {"workload_fingerprint": fingerprint(custom_dag)}
+    second = first | {"experiment_id": "second", "algorithm_id": "greedy"}
+    validate_manifest(first, workload=custom_dag)
+    validate_manifest(second, workload=custom_dag)
+    validate_pair(first, second, workload=custom_dag)
+
+
+def test_custom_dag_validates_for_metric_record(custom_dag):
+    run = example() | {"workload_fingerprint": fingerprint(custom_dag)}
+    record = load(EXPERIMENTS / "examples/example_h1_metrics.json")
+    validate_metric_record(record, manifest=run, workload=custom_dag)
+
+
+def test_custom_dag_rejects_template_fingerprint_even_when_both_runs_agree(custom_dag):
+    first = example()
+    second = first | {"experiment_id": "second", "algorithm_id": "greedy"}
+    record = load(EXPERIMENTS / "examples/example_h1_metrics.json")
+    with pytest.raises(ValueError, match="workload fingerprint mismatch"):
+        validate_manifest(first, workload=custom_dag)
+    with pytest.raises(ValueError, match="workload fingerprint mismatch"):
+        validate_pair(first, second, workload=custom_dag)
+    with pytest.raises(ValueError, match="workload fingerprint mismatch"):
+        validate_metric_record(record, manifest=first, workload=custom_dag)
+
+
+def test_metric_workload_requires_manifest(custom_dag):
+    record = load(EXPERIMENTS / "examples/example_h1_metrics.json")
+    with pytest.raises(ValueError, match="manifest"):
+        validate_metric_record(record, workload=custom_dag)
+
+
+@pytest.mark.parametrize("invalid_template", [None, []])
+def test_h1_workload_template_must_be_an_object(monkeypatch, invalid_template):
+    template = ROOT / "examples/workloads/dag_alibaba_sample.json"
+
+    def load_with_invalid_template(path):
+        return invalid_template if path == template else load(path)
+
+    monkeypatch.setattr("edge_middleware.evaluation.contracts.load", load_with_invalid_template)
+    with pytest.raises(ValueError, match="H1 workload template"):
+        validate_manifest(example())
 
 
 def test_dag_example_cannot_claim_independent_scenario():
