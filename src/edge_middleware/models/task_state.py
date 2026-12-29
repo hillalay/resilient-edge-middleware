@@ -14,11 +14,12 @@ from edge_middleware.models.task_lifecycle import TaskStatus
 
 @dataclass(frozen=True, slots=True)
 class TaskStateObservation:
-    """Status seen by one observer, with a revision scoped to its task stream."""
+    """Status seen by one observer, with a revision scoped to source_stream_key."""
 
     task_id: str
     observer_node_id: str
     observed_status: TaskStatus
+    source_incarnation_id: str
     source_revision: int
     observed_at: datetime
     known_execution_ids: Sequence[str] = ()
@@ -28,6 +29,7 @@ class TaskStateObservation:
         validate_identifier(self.observer_node_id, "observer_node_id")
         if type(self.observed_status) is not TaskStatus:
             raise TypeError("observed_status must be a TaskStatus member")
+        validate_identifier(self.source_incarnation_id, "source_incarnation_id")
         validate_nonnegative_int(self.source_revision, "source_revision")
         object.__setattr__(self, "observed_at", as_utc(self.observed_at, "observed_at"))
 
@@ -40,4 +42,8 @@ class TaskStateObservation:
             validate_identifier(execution_id, "known execution ID")
         if len(set(execution_ids)) != len(execution_ids):
             raise ValueError("known_execution_ids must not contain duplicate execution IDs")
-        object.__setattr__(self, "known_execution_ids", execution_ids)
+        object.__setattr__(self, "known_execution_ids", tuple(sorted(execution_ids)))
+
+    @property
+    def source_stream_key(self) -> tuple[str, str, str]:
+        return self.task_id, self.observer_node_id, self.source_incarnation_id

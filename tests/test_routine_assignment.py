@@ -372,6 +372,7 @@ def result_submission(claim, *, manifest_id=None, data=b"result", bindings=()):
             execution_id,
             claim.owner_node_id,
             ExecutionStatus.SUCCEEDED,
+            source_incarnation_id="boot-1",
             source_revision=1,
             observed_at=datetime(2026, 11, 26, 9, 1, tzinfo=UTC),
         ),

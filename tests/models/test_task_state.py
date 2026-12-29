@@ -12,7 +12,21 @@ OBSERVED_AT = datetime(2026, 11, 26, 9, tzinfo=UTC)
 
 @pytest.fixture
 def observation():
-    return TaskStateObservation("task-1", "node-a", TaskStatus.RUNNING, 0, OBSERVED_AT)
+    return TaskStateObservation("task-1", "node-a", TaskStatus.RUNNING, "boot-1", 0, OBSERVED_AT)
+
+
+def test_restart_starts_a_separate_revision_stream(observation):
+    before = replace(observation, source_revision=57)
+    after = replace(
+        before,
+        observed_status=TaskStatus.COMPLETED,
+        source_incarnation_id="boot-2",
+        source_revision=0,
+    )
+
+    assert before.source_stream_key == ("task-1", "node-a", "boot-1")
+    assert after.source_stream_key == ("task-1", "node-a", "boot-2")
+    assert replace(before, source_revision=58).source_stream_key == before.source_stream_key
 
 
 def test_conflicting_terminal_observations_keep_local_status_and_references(observation):
@@ -54,6 +68,7 @@ def test_normalization_and_collection_snapshot_are_deterministic(observation):
         ("observer_node_id", None),
         ("observed_status", "running"),
         ("observed_status", ExecutionStatus.RUNNING),
+        ("source_incarnation_id", None),
         ("source_revision", False),
         ("source_revision", "0"),
         ("observed_at", "2026-11-26T09:00:00Z"),
@@ -73,6 +88,7 @@ def test_rejects_wrong_types(observation, field, value):
     [
         ("task_id", "", "task_id"),
         ("observer_node_id", " \t", "observer_node_id"),
+        ("source_incarnation_id", "", "source_incarnation_id"),
         ("source_revision", -1, "source_revision"),
         ("observed_at", OBSERVED_AT.replace(tzinfo=None), "timezone-aware"),
         ("known_execution_ids", [" \t"], "blank"),

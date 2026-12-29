@@ -11,7 +11,16 @@ OBSERVED_AT = datetime(2026, 11, 26, 9, tzinfo=UTC)
 
 @pytest.fixture
 def observation():
-    return InputAvailabilityObservation("node-a", "task-1", "events", 25, 0, OBSERVED_AT)
+    return InputAvailabilityObservation("node-a", "task-1", "events", 25, "boot-1", 0, OBSERVED_AT)
+
+
+def test_restart_starts_a_separate_revision_stream(observation):
+    before = replace(observation, expected_content_hash="a" * 64, source_revision=57)
+    after = replace(before, source_incarnation_id="boot-2", source_revision=0)
+
+    assert before.source_stream_key == ("node-a", "task-1", "events", "a" * 64, "boot-1")
+    assert after.source_stream_key == ("node-a", "task-1", "events", "a" * 64, "boot-2")
+    assert replace(before, source_revision=58).source_stream_key == before.source_stream_key
 
 
 def test_unknown_total_and_hash_can_be_represented_with_available_bytes(observation):
@@ -71,6 +80,7 @@ def test_time_normalization_is_deterministic_and_observations_are_immutable(obse
         ("expected_size_bytes", 50.5),
         ("available_verified_bytes", False),
         ("available_verified_bytes", None),
+        ("source_incarnation_id", None),
         ("source_revision", True),
         ("observed_at", "2026-11-26T09:00:00Z"),
     ],
@@ -92,6 +102,7 @@ def test_rejects_wrong_types(observation, field, value):
         ("expected_size_bytes", -1, "expected_size_bytes must be non-negative"),
         ("expected_size_bytes", 24, "available_verified_bytes must not exceed"),
         ("available_verified_bytes", -1, "available_verified_bytes"),
+        ("source_incarnation_id", " \t", "source_incarnation_id"),
         ("source_revision", -1, "source_revision"),
         ("observed_at", OBSERVED_AT.replace(tzinfo=None), "timezone-aware"),
     ],

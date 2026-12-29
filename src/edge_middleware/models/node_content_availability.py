@@ -320,11 +320,16 @@ def estimate_transfer_bytes(node_id: str, inputs: Iterable[InputReadiness]) -> i
 
 
 def derive_input_availability_observation(
-    assessment: InputReadiness, *, source_revision: int
+    assessment: InputReadiness, *, source_incarnation_id: str, source_revision: int
 ) -> InputAvailabilityObservation | None:
-    """Project known bytes into the legacy task-input stream with its own revision."""
+    """Project known bytes into the caller's own task-input stream.
+
+    source_incarnation_id names the process that keeps source_revision. It is not copied
+    from the assessed observation, which an earlier process may have written.
+    """
     if type(assessment) is not InputReadiness:
         raise TypeError("assessment must be an InputReadiness")
+    validate_identifier(source_incarnation_id, "source_incarnation_id")
     validate_nonnegative_int(source_revision, "source_revision")
     observation = assessment.observation
     if observation is None or assessment.available_verified_bytes is None:
@@ -334,6 +339,7 @@ def derive_input_availability_observation(
         task_id=assessment.task_id,
         input_id=assessment.input_id,
         available_verified_bytes=assessment.available_verified_bytes,
+        source_incarnation_id=source_incarnation_id,
         source_revision=source_revision,
         observed_at=observation.observed_at,
         expected_content_hash=observation.content_hash,

@@ -31,15 +31,17 @@ kaydeder ve `$ref` çözümlemesini çevrimdışı yapabilir. Model bazında
 `…/v1/<aile>.schema.json#/$defs/<Model>` seçilir. `common` yalnız ortak
 tipler içindir. Aile kökleri, kapsam matrisindeki dış kayıtları kabul eder.
 Sürüm, kayıt gövdesine alan eklemeden seçilen şema kimliğinden belirlenir.
-Bir alanın değiştirilmesi veya eski tüketicinin reddedeceği yeni bir kayıt
-üretilmesi yeni sürüm kimliği gerektirir. [Draft 2020-12 Core](https://json-schema.org/draft/2020-12/json-schema-core) · [Draft 2020-12 Validation](https://json-schema.org/draft/2020-12/json-schema-validation)
+v1, cihazlar arasında gerçek mesaj alışverişi başlayana kadar taslaktır ve
+değişebilir. Ondan sonra uyumsuz değişiklikler yeni sürüm gerektirir. Bir alanın
+değiştirilmesi veya eski tüketicinin reddedeceği yeni bir kayıt üretilmesi
+uyumsuz değişikliktir. [Draft 2020-12 Core](https://json-schema.org/draft/2020-12/json-schema-core) · [Draft 2020-12 Validation](https://json-schema.org/draft/2020-12/json-schema-validation)
 
 ## Serileştirme kuralları
 
 | Konu | v1 JSON temsili |
 | --- | --- |
 | Enum | Python `StrEnum.value` metni. Büyük harfli üye adları kabul edilmez. |
-| Koleksiyon | Tuple'lar JSON dizisi olur. `chunks` konumsal sırayı korur. `required_capabilities` ve `verified_chunk_hashes` küme anlamı taşır ve yazılırken sıralanır. Şema bu dizilerde tekrarı denetler, sıralamayı uygulama yapar. |
+| Koleksiyon | Tuple'lar JSON dizisi olur. `chunks` konumsal sırayı korur. `required_capabilities`, `verified_chunk_hashes` ve `known_execution_ids` küme anlamı taşır ve sıralı yazılır. `outputs`, `output_id` değerine göre sıralı yazılır. Sıralama Unicode kod noktasına göredir. Şema bu dizilerde tekrarı denetler, sıralamayı uygulama yapar. |
 | Tarih-saat | UTC `YYYY-MM-DDTHH:MM:SS[.ffffff]Z`. Kesir isteğe bağlı, verilirse 1–6 hane. Ofsetli Python zamanları UTC'ye çevrilir. Takvim geçerliliği için `format: date-time` denetimi etkinleştirilir. |
 | SHA-256 | Öneksiz 64 küçük ASCII onaltılık hane. Python kurucuları büyük harfi de alıp normalleştirebilir. v1 JSON küçük harfli biçimi ister. |
 | Tamsayı | JSON `integer` ve alanın sayı sınırları. JSON Schema `30.0` gibi matematiksel tamsayıları kabul edebilir. Python `int` alanları `float` ve `bool` kabul etmez. Üretici tamsayıyı ondalıksız yazar. |
@@ -47,7 +49,8 @@ Bir alanın değiştirilmesi veya eski tüketicinin reddedeceği yeni bir kayıt
 | Eksik, `null`, `[]`, `0` | Eksik isteğe bağlı alan Python varsayılanını kullanır. `null` yalnız izin verilen alanlarda bilinmeyen veya yok ilişkiyi ifade eder. `[]` bilinen boş koleksiyondur. `0` gerçek bir sayısal değerdir. Örneğin `outputs: []` geçerli bir boş çıktı paketi, `outputs` alanının yokluğu hatadır. |
 | Sahiplik | `RoutineClaimRef` için `kind: "routine_claim"`, `CriticalAuthorizationRef` için `kind: "critical_authorization"` zorunlu. `kind` taşıma alanıdır. Python sınıfına dönüştürülürken ayrıştırılır. |
 | Kimlik ve düzen | Kimlikler opak metindir, v1 boşluk kümesi dışında en az bir karakter içerir ve olduğu gibi karşılaştırılır. `layout_key` ayrı alan olarak yazılmaz. `(content_hash, chunk_size_bytes)` çiftinden türetilir. Python varsayılanı olsa da `chunk_size_bytes` manifestin JSON temsilinde zorunludur. |
-| Düğüm gözlemi | `NodeContentAvailability.manifest` tam manifest nesnesidir. `content_hash` ve akış anahtarı türetilir. Revizyon `(node_id, content_hash, chunk_size_bytes, source_incarnation_id)` kapsamındadır. Phase 4 bayt özetinde görev ve girdi bazlı sayaç kullanılır, süreç örneği taşıma bağlamında korunur. |
+| Düğüm gözlemi | `NodeContentAvailability.manifest` tam manifest nesnesidir. `content_hash` ve akış anahtarı türetilir. Revizyon `(node_id, content_hash, chunk_size_bytes, source_incarnation_id)` kapsamındadır. |
+| Durum gözlemleri | `TaskStateObservation`, `ExecutionState` ve `InputAvailabilityObservation` için `source_incarnation_id` zorunludur. Alanı taşımayan taslak v1 kayıtları reddedilir, alıcı kimlik üretmez. `source_stream_key` ayrı alan olarak yazılmaz, kayıt alanlarından türetilir. |
 | Girdi hazırlığı | `unresolved_input`, `manifest_unknown`, `observation_unknown`, `no_verified_chunks`, `partial`, `awaiting_content_verification`, `verified`. Yerel tanı şeması bilinen ve bilinmeyen alanları ayırır. `data_ready` Python'da durumdan türetilir. |
 
 Kimlikler için v1 boşluk kümesi `U+0009–U+000D`, `U+001C–U+0020`, `U+0085`,
@@ -73,13 +76,45 @@ politikasını açıkça belirlemelidir. JSON sayıları alıcı dilin hassasiye
 büyük olabileceği için sayaç ve fencing token'ları kayıpsız okunmalıdır.
 [Doğrulayıcı API'si](https://python-jsonschema.readthedocs.io/en/stable/validate/)
 
+## Kanonik biçim ve kayıt özeti
+
+`record_digest(record)`, kaydın v1 JSON temsilinin RFC 8785 (JCS) baytları
+üzerinden hesaplanan SHA-256 değeridir. Sonuç öneksiz 64 küçük onaltılık hanedir.
+[Uygulama](../../src/edge_middleware/models/record_digest.py) · [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)
+
+- Özet, Python modelinin normalleştirdiği değerlerden hesaplanır. Farklı saat
+  dilimiyle verilen aynı an aynı özeti üretir. Varsayılan değerli alanlar açıkça
+  yazılır, sahiplik referanslarına `kind` eklenir. Alınan ham JSON baytları
+  doğrudan özetlenmez, önce modele dönüştürülür.
+- Özet hesaplanırken zamanın saniye kesri sıfırsa yazılmaz, değilse tam 6 hane
+  yazılır. Örneğin `.5Z` olarak alınan zaman özette `.500000Z`, `.000000Z` olarak
+  alınan zaman `Z` olur. Şema 1–6 haneyi kabul ettiği için özeti kendi hesaplayan
+  her cihaz önce bu biçime çevirir.
+- Metin UTF-8 olarak yazılır ve Unicode normalleştirmesi yapılmaz. UTF-8 karşılığı
+  olmayan metin `ValueError` üretir.
+- `float` değerler `TypeError` üretir.
+- `±(2^53 − 1)` dışındaki tamsayılar `ValueError` üretir, çünkü RFC 8785 sayıları
+  IEEE 754 double kabul eder. Modeller daha büyük sayaçları kabul etse de bu
+  kayıtların özeti yoktur. Nanosaniye zaman damgası sayaç olarak kullanılamaz.
+- Diziler modeldeki sırasıyla yazılır. `verified_chunk_hashes`,
+  `required_capabilities`, `known_execution_ids` ve `outputs` sıralandığı için
+  giriş sırası özeti etkilemez. `ContentManifest.chunks` sırası anlam taşır ve
+  özeti değiştirir.
+- **Açık karar.** `TaskDefinition.dependency_task_ids` ve `input_refs` için giriş
+  sırası şu anda özeti değiştirir. Bu alanların sıralanıp sıralanmayacağı
+  belirlenmedi.
+
+Aynı `event_id` ile farklı özet, içeriğin farklı olduğunu gösterir. Özet kayıtları
+sıralamaz, göndereni doğrulamaz ve yetki sağlamaz. Çakışmada izlenecek yol olay
+günlüğüne aittir. G-1.3 workload fingerprint'i ayrı bir değerdir.
+
 ## Doğrulama sınırları
 
 | Katman | Kontroller |
 | --- | --- |
 | JSON Schema | Nesne biçimi, tip, zorunluluk, `null`, bilinmeyen alan, aralık, enum, hash yazımı, UTC gösterimi, seçili dizi tekrarları, boş içerik biçimi, olay–payload ve sahiplik türü, predecessor alanının varlığı ve hazırlık durumuyla uyumlu temel şekil. |
 | Python | Kesin `int` tipi. DAG'da döngü, kendine bağımlılık, eksik görev ve doğrudan üretici kenarı. Girdi veya çıktı adının alan bazında benzersizliği. Deadline sırası, chunk toplamı, sabit parça düzeni, aynı hash için tutarlı boyut, gözlem chunk üyeliği ve doğrulama kapsamı. `InputReadiness` kurucusunda kaynak düğüm ve manifest eşleşmesi, durum, konum ve bayt toplamlarının yeniden hesaplanması. Diğer nesneler arası kimlik eşleşmeleri. |
-| Çalışma zamanı | Aynı düzen anahtarıyla çelişen manifestlerin seçimi, girdi bağının dağıtık tekilliği, kaynak güveni ve gözlem güncelliği, gerçek SHA-256 bütünlüğü, quorum kanıtı ve üyelik geçmişi, lease ve fencing geçerliliği, geçerli sonuç kabulü ve tekilleştirme. |
+| Çalışma zamanı | Aynı düzen anahtarıyla çelişen manifestlerin saptanması ve raporlanması, girdi bağının dağıtık tekilliği, kaynak güveni ve gözlem güncelliği, gerçek SHA-256 bütünlüğü, quorum kanıtı ve üyelik geçmişi, lease ve fencing geçerliliği, geçerli sonuç kabulü ve tekilleştirme. |
 
 Şema doğrulamasından geçen bir `result_accepted` nesnesi biçimsel bir kabul
 bildirimidir. Yetki katmanı olayın geçerli karar olup olmadığını ayrıca

@@ -108,6 +108,7 @@
         "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
         "observer_node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
         "observed_status": { "$ref": "#/$defs/TaskStatus" },
+        "source_incarnation_id": { "$ref": "common.schema.json#/$defs/Identifier" },
         "source_revision": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
         "observed_at": { "$ref": "common.schema.json#/$defs/UtcDateTime" },
         "known_execution_ids": {
@@ -121,6 +122,7 @@
         "task_id",
         "observer_node_id",
         "observed_status",
+        "source_incarnation_id",
         "source_revision",
         "observed_at"
       ]
@@ -133,6 +135,7 @@
         "execution_id": { "$ref": "common.schema.json#/$defs/Identifier" },
         "worker_node_id": { "$ref": "common.schema.json#/$defs/Identifier" },
         "status": { "$ref": "#/$defs/ExecutionStatus" },
+        "source_incarnation_id": { "$ref": "common.schema.json#/$defs/Identifier" },
         "source_revision": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
         "observed_at": { "$ref": "common.schema.json#/$defs/UtcDateTime" },
         "progress_bps": {
@@ -163,6 +166,7 @@
         "execution_id",
         "worker_node_id",
         "status",
+        "source_incarnation_id",
         "source_revision",
         "observed_at"
       ]
@@ -175,6 +179,7 @@
         "task_id": { "$ref": "common.schema.json#/$defs/Identifier" },
         "input_id": { "$ref": "common.schema.json#/$defs/Identifier" },
         "available_verified_bytes": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
+        "source_incarnation_id": { "$ref": "common.schema.json#/$defs/Identifier" },
         "source_revision": { "$ref": "common.schema.json#/$defs/NonnegativeInteger" },
         "observed_at": { "$ref": "common.schema.json#/$defs/UtcDateTime" },
         "expected_content_hash": {
@@ -194,6 +199,7 @@
         "task_id",
         "input_id",
         "available_verified_bytes",
+        "source_incarnation_id",
         "source_revision",
         "observed_at"
       ]

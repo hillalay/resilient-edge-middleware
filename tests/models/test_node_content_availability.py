@@ -112,7 +112,12 @@ def test_direct_readiness_construction_requires_the_source_node(manifest, observ
     result = InputReadiness(node_id=TARGET, **record)
     assert result == assess(manifest, observation)
     assert estimate_transfer_bytes(TARGET, [result]) == 1
-    assert derive_input_availability_observation(result, source_revision=0).node_id == TARGET
+    assert (
+        derive_input_availability_observation(
+            result, source_incarnation_id="process-a", source_revision=0
+        ).node_id
+        == TARGET
+    )
     with pytest.raises(ValueError, match="node_id"):
         InputReadiness(node_id="other-node", **record)
 
@@ -185,7 +190,12 @@ def test_unknown_states_do_not_infer_empty_inventory_or_create_legacy_observatio
         assert result.missing_logical_bytes is None
         assert result.data_ready is None
         assert estimate_transfer_bytes(TARGET, (result,)) is None
-        assert derive_input_availability_observation(result, source_revision=0) is None
+        assert (
+            derive_input_availability_observation(
+                result, source_incarnation_id="process-a", source_revision=0
+            )
+            is None
+        )
         with pytest.raises(ValueError, match="must be None"):
             replace(result, missing_logical_bytes=0)
         with pytest.raises(ValueError, match="must be None"):
@@ -344,7 +354,12 @@ def test_empty_content_still_distinguishes_full_verification_from_zero_missing_b
     assert result.verified_chunk_positions == result.missing_chunk_positions == ()
     assert result.available_verified_bytes == result.missing_logical_bytes == 0
     assert estimate_transfer_bytes(TARGET, [result]) == 0
-    assert derive_input_availability_observation(result, source_revision=0).expected_size_bytes == 0
+    assert (
+        derive_input_availability_observation(
+            result, source_incarnation_id="process-a", source_revision=0
+        ).expected_size_bytes
+        == 0
+    )
     assert assess(empty, None).data_ready is None
 
 
@@ -409,19 +424,41 @@ def test_revisions_are_scoped_and_accessibility_can_decrease_after_eviction(mani
     assert assess(manifest, after_restart).available_verified_bytes == 0
 
 
+def test_projection_after_restart_carries_the_projecting_process_identity(manifest, observation):
+    # process-b restarts its counter and summarizes the report left on disk by process-a.
+    assessment = assess(manifest, observation)
+    before = derive_input_availability_observation(
+        assessment, source_incarnation_id="process-a", source_revision=57
+    )
+    after = derive_input_availability_observation(
+        assessment, source_incarnation_id="process-b", source_revision=0
+    )
+
+    assert observation.source_incarnation_id == "process-a"
+    assert after.source_incarnation_id == "process-b"
+    assert after.source_stream_key != before.source_stream_key
+    with pytest.raises(ValueError, match="source_incarnation_id"):
+        derive_input_availability_observation(
+            assessment, source_incarnation_id="", source_revision=0
+        )
+
+
 def test_legacy_projection_uses_task_input_revision_and_the_original_wall_time(
     manifest, observation
 ):
     offset = timezone(timedelta(hours=3))
     non_utc = replace(observation, observed_at=OBSERVED_AT.astimezone(offset))
     assessment = assess(manifest, non_utc, task_id="consumer", input_id="input-a")
-    projected = derive_input_availability_observation(assessment, source_revision=2)
+    projected = derive_input_availability_observation(
+        assessment, source_incarnation_id="process-a", source_revision=2
+    )
 
     assert projected == InputAvailabilityObservation(
         TARGET,
         "consumer",
         "input-a",
         4,
+        "process-a",
         2,
         OBSERVED_AT,
         manifest.content_hash,
@@ -430,5 +467,7 @@ def test_legacy_projection_uses_task_input_revision_and_the_original_wall_time(
     assert projected.observed_at.tzinfo is UTC
     assert projected.source_revision != non_utc.source_revision
     empty_cache = assess(manifest, make_observation(manifest))
-    projected_empty = derive_input_availability_observation(empty_cache, source_revision=3)
+    projected_empty = derive_input_availability_observation(
+        empty_cache, source_incarnation_id="process-a", source_revision=3
+    )
     assert projected_empty.available_verified_bytes == 0

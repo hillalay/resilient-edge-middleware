@@ -40,11 +40,23 @@ varsayılan değerin dışında bir boyut açıkça verilebilir. Gelecekte taş�
 manifestte bu alanın açıkça serileştirilmesi gerekir.
 
 Bir manifestin yapısal olarak geçerli olması, düzen anahtarının benzersiz bir
-kayıt olduğunu kanıtlamaz. Aynı anahtarla farklı toplam boyut veya farklı
-sıralı tanımlar alındığında tüketici bunu çakışma olarak ele alır. Parça
+kayıt olduğunu kanıtlamaz. Aynı anahtarla farklı tanımlar alındığında
+[çakışma kuralı](#manifest-çakışması) uygulanır. Parça
 konumları ve erişilebilirlik, seçilen düzen kapsamında yorumlanır. Tüketici
 doğrulanmış bir chunk'ı, hedef manifestteki hash ve boyut eşleştiğinde başka
 bir içerik veya düzende de kullanabilir.
+
+## Manifest çakışması
+
+Aynı `layout_key` için farklı `size_bytes` veya farklı sıralı `chunks` listesi
+gelmesi bir bütünlük hatasıdır. `content_hash` tüm baytları kapsadığı için aynı
+içerik ve parça boyutu tek bir doğru listeye karşılık gelir.
+
+- Çakışan manifestlerden hiçbiri seçilmez. Geliş sırası, zaman veya çoğunluk
+  ölçüt olamaz.
+- Çakışma raporlanır ve bu listeleri gönderen kaynaklar şüpheli işaretlenir.
+- Doğru manifest yalnızca `content_hash` değeri doğrulanmış tam içerikten
+  yeniden hesaplanarak belirlenir.
 
 ## Doğrulama sınırları
 
@@ -81,6 +93,6 @@ düğümde gelecekte erişilebilirlik ve görev sonucunun kabulü ayrı sorumlul
 - Çıktı paketleri içerikleri `content_hash` ile, sonuç kabulü görev kapsamındaki
   çıktıyı `ResultAcceptance.output_manifest_id` ile referanslayabilir.
   [Yetki olayları sözleşmesi](authority_event_contract.md)
-- Protokol ve blok deposu, manifest seçimi ve çakışma yönetiminin yanı sıra
-  kabul edilecek toplam bayt ve chunk sayısı sınırlarını belirler. Nihai JSON
+- Protokol ve blok deposu, manifest seçimini yapar, [çakışma kuralını](#manifest-çakışması)
+  uygular ve kabul edilecek toplam bayt ve chunk sayısı sınırlarını belirler. Nihai JSON
   Schema ve taşıma biçimi ayrıca tanımlanır.

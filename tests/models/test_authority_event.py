@@ -228,7 +228,7 @@ def test_event_rejects_invalid_fields(event, field, value, error):
 
 def test_result_acceptance_refers_to_an_attempt_without_using_execution_status():
     succeeded = ExecutionState(
-        "task-1", "attempt-1", "worker-a", ExecutionStatus.SUCCEEDED, 0, ISSUED_AT
+        "task-1", "attempt-1", "worker-a", ExecutionStatus.SUCCEEDED, "boot-1", 0, ISSUED_AT
     )
     reference = RoutineClaimRef("task-1", "worker-a", "claim-1")
     acceptance = ResultAcceptance(succeeded.execution_id, "manifest-1", reference)

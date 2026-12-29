@@ -471,6 +471,7 @@ def test_output_execution_matches_identity_independent_of_status(output_manifest
         "attempt-1",
         "worker-a",
         ExecutionStatus.RUNNING,
+        "boot-1",
         0,
         OBSERVED_AT,
     )

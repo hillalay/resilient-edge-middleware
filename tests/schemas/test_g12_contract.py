@@ -1,9 +1,8 @@
 import json
 import re
 from copy import deepcopy
-from dataclasses import MISSING, fields, is_dataclass
-from datetime import UTC, datetime
-from enum import StrEnum
+from dataclasses import MISSING, fields
+from datetime import datetime
 from pathlib import Path
 from typing import get_args, get_type_hints
 
@@ -24,6 +23,7 @@ from edge_middleware.models.node_content_availability import (
     assess_input_readiness,
     derive_input_availability_observation,
 )
+from edge_middleware.models.record_digest import to_wire
 from edge_middleware.models.resource_requirements import ResourceRequirements
 from edge_middleware.models.task_definition import (
     InputRequirementRef,
@@ -178,22 +178,6 @@ def decode(cls, data):
     return cls(**values)
 
 
-def encode(value):
-    if isinstance(value, StrEnum):
-        return value.value
-    if isinstance(value, datetime):
-        return value.astimezone(UTC).isoformat().removesuffix("+00:00") + "Z"
-    if isinstance(value, (tuple, frozenset)):
-        items = sorted(value) if isinstance(value, frozenset) else value
-        return [encode(item) for item in items]
-    if is_dataclass(value):
-        payload = {field.name: encode(getattr(value, field.name)) for field in fields(value)}
-        if type(value) in KINDS_BY_TYPE:
-            payload["kind"] = KINDS_BY_TYPE[type(value)]
-        return payload
-    return value
-
-
 EXAMPLE_TYPES = {
     "tasks": {"routine_task": TaskDefinition, "critical_task": TaskDefinition},
     "task-state": {
@@ -285,7 +269,7 @@ def test_examples_validate_and_round_trip(file, name, cls):
         validator(family).validate(value)
 
     model = decode(cls, value)
-    wire = json.loads(json.dumps(encode(model), allow_nan=False))
+    wire = json.loads(json.dumps(to_wire(model), allow_nan=False))
     check.validate(wire)
     assert_preserved(value, wire)
     assert decode(cls, wire) == model
@@ -325,7 +309,7 @@ def test_wire_fields_match_python_dataclasses_and_data_dictionary():
             if field.default_factory is not MISSING:
                 default = field.default_factory()
             nullable = type(None) in get_args(type_hints[field.name])
-            expected[field.name] = nullable, MISSING if default is MISSING else encode(default)
+            expected[field.name] = nullable, MISSING if default is MISSING else to_wire(default)
 
         # These two fields are required on the wire independently of their Python representation.
         if cls in KINDS_BY_TYPE:
@@ -387,6 +371,9 @@ def test_schema_enum_values_match_python(family, name, enum_type):
         ("task-state", "tasks", "routine_task", "dependency_task_ids", None),
         ("task-state", "task-state", "routine_execution", "progress_bps", 10001),
         ("task-state", "task-state", "routine_execution", "started_at", 0),
+        ("task-state", "task-state", "task_observation", "source_incarnation_id", " \t"),
+        ("task-state", "task-state", "routine_execution", "source_incarnation_id", None),
+        ("task-state", "task-state", "partial_input_summary", "source_incarnation_id", 1),
         ("task-input", "task-input", "partial_availability", "source_revision", -1),
         ("task-input", "task-input", "partial_availability", "content_verified", 1),
         ("task-output", "task-output", "routine_output", "outputs", None),
@@ -396,6 +383,25 @@ def test_invalid_wire_fields_are_rejected(family, file, record, field, invalid):
     value = example(file, record)
     value[field] = invalid
     assert not validator(family).is_valid(value)
+
+
+@pytest.mark.parametrize(
+    ("record", "cls"),
+    [
+        ("task_observation", TaskStateObservation),
+        ("routine_execution", ExecutionState),
+        ("partial_input_summary", InputAvailabilityObservation),
+    ],
+)
+def test_records_without_source_incarnation_id_are_rejected(record, cls):
+    value = example("task-state", record)
+    validator("task-state").validate(value)
+    del value["source_incarnation_id"]
+
+    assert not validator("task-state").is_valid(value)
+    assert not validator("task-state", cls.__name__).is_valid(value)
+    with pytest.raises(TypeError, match="source_incarnation_id"):
+        decode(cls, value)
 
 
 @pytest.mark.parametrize(
@@ -550,7 +556,7 @@ def test_all_authority_event_payload_combinations(security, event_type):
     check = validator("authority", "AuthorityEvent")
     check.validate(event)
     model = decode(authority.AuthorityEvent, event)
-    wire = encode(model)
+    wire = to_wire(model)
     check.validate(wire)
     assert decode(authority.AuthorityEvent, wire) == model
     opposite = "critical" if security == "routine" else "routine"
@@ -587,7 +593,7 @@ def test_authority_lineage_and_optional_cancellation_reference():
         "requested_at": cancel["issued_at"],
     }
     validator("authority").validate(request)
-    assert encode(decode(authority.CancellationRequest, request)) == request
+    assert to_wire(decode(authority.CancellationRequest, request)) == request
 
 
 def test_readiness_states_keep_unknown_values_distinct_from_zero():
@@ -639,7 +645,7 @@ def test_readiness_decode_rejects_conflicts_that_pass_structural_schema(
 
 def test_local_derived_policy_schema_matches_model_output():
     policy = resolve_task_policy(TaskSecurityClass.CRITICAL, TaskTransferability.CHECKPOINT)
-    wire = encode(policy)
+    wire = to_wire(policy)
     validator("task-state", "TaskPolicyRequirements").validate(wire)
     assert decode(TaskPolicyRequirements, wire) == policy
     assert not validator("task-state").is_valid(wire)
@@ -717,7 +723,9 @@ def test_example_dag_outputs_and_local_readiness_have_consistent_references():
         )
         assert actual == expected
     partial = decode(InputReadiness, example("task-input", "partial_readiness"))
-    assert derive_input_availability_observation(partial, source_revision=8) == decode(
+    assert derive_input_availability_observation(
+        partial, source_incarnation_id="worker-b-boot1", source_revision=8
+    ) == decode(
         InputAvailabilityObservation,
         example("task-state", "partial_input_summary"),
     )
