@@ -10,7 +10,7 @@ from edge_middleware.models._observation_validation import as_utc
 from edge_middleware.models.ownership import CriticalAuthorizationRef, RoutineClaimRef
 
 # RFC 8785 numbers are IEEE 754 doubles; larger integers may be rounded by other readers.
-_MAX_EXACT_INTEGER = 2**53 - 1
+MAX_EXACT_INTEGER = 2**53 - 1
 
 # The wire carries the reference type as a tag that the Python classes do not store.
 _REFERENCE_KINDS = {
@@ -26,7 +26,7 @@ def to_wire(value: object) -> object:
     if value is None or type(value) in (str, bool):
         return value
     if type(value) is int:
-        if abs(value) > _MAX_EXACT_INTEGER:
+        if abs(value) > MAX_EXACT_INTEGER:
             raise ValueError("integers must be within ±(2^53 - 1) to have an exact JSON form")
         return value
     if type(value) is datetime:

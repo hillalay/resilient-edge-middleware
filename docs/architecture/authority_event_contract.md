@@ -44,7 +44,8 @@ başka bir olayın payload modeli kabul edilmez.
 `event_id` için küresel benzersizlik varsayılmaz. Aynı olay kimliğiyle farklı
 payload gelmesi bir çakışmadır. Olay günlüğü bu durumu mükerrer mesaj olarak
 atmak yerine kapsamı ve içeriği denetlemelidir. İçerik karşılaştırması için
-`record_digest` kullanılır. [Kanonik biçim ve kayıt özeti](json_schema_contract.md#kanonik-biçim-ve-kayıt-özeti)
+`record_digest` kullanılır. [Kanonik biçim ve kayıt özeti](json_schema_contract.md#kanonik-biçim-ve-kayıt-özeti) ·
+[Olay günlüğü sözleşmesi](event_log_contract.md)
 Olay sırası veya yetki fiziksel
 zaman damgasından ya da enum sırasından çıkarılamaz. `event_id` ve
 `issuer_node_id` alanları domain kararına aittir. Mesaj kimliği, taşıyıcı
