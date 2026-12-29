@@ -168,7 +168,8 @@ A yeni bir karar yazar.
   dönen cihazda varsa kimse onu teyit edemez ve cihaz onu göndermez. Örneğin B eski
   log'dan yalnız `1, 2, 3, 8` kayıtlarını aldıysa `4–7` hiçbir cihazda tamamlanmaz.
   `1–7` olayları yeni log ile yine ulaşır. `8` ise bütün cihazlarda saklanır ama
-  hiçbirinde uygulanabilir olmaz.
+  hiçbirinde uygulanabilir olmaz. **Karar:** Bunun için şimdi kural eklenmez, çözüm
+  snapshot adımında kararlaştırılacak.
 - **Geri dönüş bilgisi doğrulanmaz.** Yanlış summary gönderen bir cihaz gereksiz yeni
   log açtırabilir.
 - **Unutulan `event_id` yeniden kullanılırsa** ve içeriği farklıysa eski kayıt geri
