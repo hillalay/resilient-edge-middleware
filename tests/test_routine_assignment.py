@@ -70,6 +70,7 @@ def test_local_selection_is_independent_of_bid_arrival_order(task, suggestion):
         )
 
         assert status is TaskStatus.ASSIGNED
+        assert claim is not None
         assert claim.owner_node_id == "worker-a"
 
 
@@ -84,6 +85,7 @@ def test_no_bid_for_task_leaves_it_created_and_allows_retry(task, bids):
         task, TaskStatus.CREATED, [LocalBid(task.task_id, "worker-a")]
     )
     assert status is TaskStatus.ASSIGNED
+    assert claim is not None
     assert claim.owner_node_id == "worker-a"
 
 
@@ -93,6 +95,7 @@ def test_repeated_assignment_returns_the_same_claim_with_changed_bids(task):
         task, TaskStatus.CREATED, [LocalBid(task.task_id, "worker-z")]
     )
     assert first_status is TaskStatus.ASSIGNED
+    assert first_claim is not None
     assert first_claim.owner_node_id == "worker-z"
 
     for status in (TaskStatus.CREATED, first_status):
