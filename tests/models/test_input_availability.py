@@ -6,7 +6,6 @@ import pytest
 from edge_middleware.models.input_availability import InputAvailabilityObservation
 from edge_middleware.models.task_definition import InputRequirementRef
 
-
 OBSERVED_AT = datetime(2026, 11, 26, 9, tzinfo=UTC)
 
 

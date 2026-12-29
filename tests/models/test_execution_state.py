@@ -8,7 +8,6 @@ from edge_middleware.models.execution_state import ExecutionState, ExecutionStat
 from edge_middleware.models.task_lifecycle import TaskStatus
 from edge_middleware.models.task_state import TaskStateObservation
 
-
 OBSERVED_AT = datetime(2026, 11, 26, 9, tzinfo=UTC)
 OFFSET = timezone(timedelta(hours=3))
 
@@ -32,7 +31,8 @@ def test_execution_status_values_and_json_serialization():
     serialized = json.loads(json.dumps(list(ExecutionStatus)))
     assert serialized == list(expected.values())
     assert all(
-        ExecutionStatus(value) is member for value, member in zip(serialized, ExecutionStatus)
+        ExecutionStatus(value) is member
+        for value, member in zip(serialized, ExecutionStatus, strict=True)
     )
 
 

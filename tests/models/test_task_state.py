@@ -7,7 +7,6 @@ from edge_middleware.models.execution_state import ExecutionStatus
 from edge_middleware.models.task_lifecycle import TaskStatus
 from edge_middleware.models.task_state import TaskStateObservation
 
-
 OBSERVED_AT = datetime(2026, 11, 26, 9, tzinfo=UTC)
 
 

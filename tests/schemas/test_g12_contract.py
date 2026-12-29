@@ -1,14 +1,14 @@
+import json
+import re
 from copy import deepcopy
 from dataclasses import MISSING, fields, is_dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
-import json
 from pathlib import Path
-import re
 from typing import get_args, get_type_hints
 
-from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 import pytest
+from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
 from edge_middleware.models import authority_event as authority
@@ -25,7 +25,11 @@ from edge_middleware.models.node_content_availability import (
     derive_input_availability_observation,
 )
 from edge_middleware.models.resource_requirements import ResourceRequirements
-from edge_middleware.models.task_definition import InputRequirementRef, ProducerOutputRef, TaskDefinition
+from edge_middleware.models.task_definition import (
+    InputRequirementRef,
+    ProducerOutputRef,
+    TaskDefinition,
+)
 from edge_middleware.models.task_dependencies import validate_task_dependencies
 from edge_middleware.models.task_io import (
     InputBinding,
@@ -44,7 +48,6 @@ from edge_middleware.models.task_policy import (
     resolve_task_policy,
 )
 from edge_middleware.models.task_state import TaskStateObservation
-
 
 SCHEMA_DIRECTORY = Path(__file__).resolve().parents[2] / "schemas" / "v1"
 SCHEMAS = {
@@ -111,18 +114,23 @@ CONVERSIONS = {
     InputRequirementRef: {"producer_output": record_of(ProducerOutputRef)},
     TaskStateObservation: {"observed_status": TaskStatus, "observed_at": datetime.fromisoformat},
     ExecutionState: {
-        "status": ExecutionStatus, "observed_at": datetime.fromisoformat,
-        "started_at": datetime.fromisoformat, "finished_at": datetime.fromisoformat,
+        "status": ExecutionStatus,
+        "observed_at": datetime.fromisoformat,
+        "started_at": datetime.fromisoformat,
+        "finished_at": datetime.fromisoformat,
     },
     InputAvailabilityObservation: {"observed_at": datetime.fromisoformat},
     ContentManifest: {"chunks": records_of(ChunkDescriptor)},
     NodeContentAvailability: {
-        "manifest": record_of(ContentManifest), "observed_at": datetime.fromisoformat,
+        "manifest": record_of(ContentManifest),
+        "observed_at": datetime.fromisoformat,
     },
     InputReadiness: {
-        "status": InputReadinessStatus, "manifest": record_of(ContentManifest),
+        "status": InputReadinessStatus,
+        "manifest": record_of(ContentManifest),
         "observation": record_of(NodeContentAvailability),
-        "verified_chunk_positions": tuple, "missing_chunk_positions": tuple,
+        "verified_chunk_positions": tuple,
+        "missing_chunk_positions": tuple,
     },
     OutputManifest: {"ownership_ref": ownership_ref, "outputs": records_of(OutputEntry)},
     ownership.RoutineOwnershipClaim: {"predecessor_claim": ownership_ref},
@@ -157,7 +165,8 @@ def decode(cls, data):
     if cls is authority.AuthorityEvent:
         if values["event_type"] in {"ownership_granted", "ownership_transferred"}:
             payload_type = (
-                ownership.RoutineOwnershipClaim if values["security_class"] == "routine"
+                ownership.RoutineOwnershipClaim
+                if values["security_class"] == "routine"
                 else ownership.CriticalOwnershipEvidence
             )
             values["payload"] = decode(payload_type, values["payload"])
@@ -188,29 +197,47 @@ def encode(value):
 EXAMPLE_TYPES = {
     "tasks": {"routine_task": TaskDefinition, "critical_task": TaskDefinition},
     "task-state": {
-        "task_observation": TaskStateObservation, "routine_execution": ExecutionState,
-        "critical_execution": ExecutionState, "partial_input_summary": InputAvailabilityObservation,
+        "task_observation": TaskStateObservation,
+        "routine_execution": ExecutionState,
+        "critical_execution": ExecutionState,
+        "partial_input_summary": InputAvailabilityObservation,
     },
     "authority": {
-        "routine_grant": authority.AuthorityEvent, "routine_acceptance": authority.AuthorityEvent,
-        "critical_grant": authority.AuthorityEvent, "first_lease": Lease,
-        "lease_renewal": authority.AuthorityEvent, "critical_acceptance": authority.AuthorityEvent,
+        "routine_grant": authority.AuthorityEvent,
+        "routine_acceptance": authority.AuthorityEvent,
+        "critical_grant": authority.AuthorityEvent,
+        "first_lease": Lease,
+        "lease_renewal": authority.AuthorityEvent,
+        "critical_acceptance": authority.AuthorityEvent,
     },
     "content": {"events_content": ContentManifest, "summary_content": ContentManifest},
     "task-input": {
-        "dependent_input": InputRequirementRef, "direct_binding": InputBinding,
-        "dependent_binding": InputBinding, "partial_availability": NodeContentAvailability,
-        "full_availability": NodeContentAvailability, "partial_readiness": InputReadiness,
-        "unknown_readiness": InputReadiness, "full_readiness": InputReadiness,
+        "dependent_input": InputRequirementRef,
+        "direct_binding": InputBinding,
+        "dependent_binding": InputBinding,
+        "partial_availability": NodeContentAvailability,
+        "full_availability": NodeContentAvailability,
+        "partial_readiness": InputReadiness,
+        "unknown_readiness": InputReadiness,
+        "full_readiness": InputReadiness,
     },
     "task-output": {"routine_output": OutputManifest, "critical_output": OutputManifest},
 }
 HELPERS_ONLY = {Lease, InputRequirementRef, InputReadiness}
 NESTED_MODELS = {
-    ResourceRequirements, TaskPolicyRequirements, ProducerOutputRef, ChunkDescriptor, OutputEntry,
-    ownership.RoutineClaimRef, ownership.CriticalAuthorizationRef, ownership.RoutineOwnershipClaim,
-    ownership.CriticalOwnershipEvidence, ownership.QuorumDecisionRef, authority.ResultAcceptance,
-    authority.CancellationRequest, authority.CancellationConfirmation,
+    ResourceRequirements,
+    TaskPolicyRequirements,
+    ProducerOutputRef,
+    ChunkDescriptor,
+    OutputEntry,
+    ownership.RoutineClaimRef,
+    ownership.CriticalAuthorizationRef,
+    ownership.RoutineOwnershipClaim,
+    ownership.CriticalOwnershipEvidence,
+    ownership.QuorumDecisionRef,
+    authority.ResultAcceptance,
+    authority.CancellationRequest,
+    authority.CancellationConfirmation,
 }
 
 
@@ -272,11 +299,15 @@ def test_every_example_has_an_explicit_model():
 
 def test_wire_fields_match_python_dataclasses_and_data_dictionary():
     models = {cls.__name__: cls for cls in NESTED_MODELS}
-    models.update({cls.__name__: cls for examples in EXAMPLE_TYPES.values() for cls in examples.values()})
+    models.update(
+        {cls.__name__: cls for examples in EXAMPLE_TYPES.values() for cls in examples.values()}
+    )
     dictionary = (SCHEMA_DIRECTORY.parents[1] / "docs/architecture/data_dictionary.md").read_text(
         encoding="utf-8"
     )
-    blocks = dict(re.findall(r"^### `([^`]+)`\n(.*?)(?=^##|\Z)", dictionary, re.MULTILINE | re.DOTALL))
+    blocks = dict(
+        re.findall(r"^### `([^`]+)`\n(.*?)(?=^##|\Z)", dictionary, re.MULTILINE | re.DOTALL)
+    )
     records = {
         name: (family, definition)
         for family, schema in SCHEMAS.items()
@@ -303,7 +334,9 @@ def test_wire_fields_match_python_dataclasses_and_data_dictionary():
         if cls is ContentManifest:
             expected["chunk_size_bytes"] = False, MISSING
 
-        documented = dict(re.findall(r"^\| `([^`]+)` \| [^|]+\| ([^|]+?) \|", blocks[name], re.MULTILINE))
+        documented = dict(
+            re.findall(r"^\| `([^`]+)` \| [^|]+\| ([^|]+?) \|", blocks[name], re.MULTILINE)
+        )
         assert set(properties) == set(expected) == set(documented), name
         assert set(record["required"]) <= set(expected), name
         for field_name, (nullable, default) in expected.items():
@@ -368,13 +401,34 @@ def test_invalid_wire_fields_are_rejected(family, file, record, field, invalid):
 @pytest.mark.parametrize(
     ("identifier", "valid"),
     [("", False), (" \t\u0085\u3000", False)]
-    + [(chr(codepoint), False) for codepoint in (
-        *range(0x0009, 0x000E), *range(0x001C, 0x0021), 0x0085, 0x00A0, 0x1680,
-        *range(0x2000, 0x200B), 0x2028, 0x2029, 0x202F, 0x205F, 0x3000,
-    )]
-    + [(value, True) for value in (
-        "\ufeff", "\u180e", "\u200b", "\u2060", "görev-1", "设备-🚀", "\u0085iş\u3000",
-    )],
+    + [
+        (chr(codepoint), False)
+        for codepoint in (
+            *range(0x0009, 0x000E),
+            *range(0x001C, 0x0021),
+            0x0085,
+            0x00A0,
+            0x1680,
+            *range(0x2000, 0x200B),
+            0x2028,
+            0x2029,
+            0x202F,
+            0x205F,
+            0x3000,
+        )
+    ]
+    + [
+        (value, True)
+        for value in (
+            "\ufeff",
+            "\u180e",
+            "\u200b",
+            "\u2060",
+            "görev-1",
+            "设备-🚀",
+            "\u0085iş\u3000",
+        )
+    ],
 )
 def test_identifier_schema_and_python_models_share_the_v1_character_set(identifier, valid):
     assert validator("common", "Identifier").is_valid(identifier) is valid
@@ -399,7 +453,9 @@ def test_required_unknown_nullable_empty_and_zero_are_distinct():
     state = validator("task-state", "ExecutionState")
     state.validate(execution)
     assert not state.is_valid({**execution, "unknown_field": True})
-    assert not state.is_valid({key: val for key, val in execution.items() if key != "source_revision"})
+    assert not state.is_valid(
+        {key: val for key, val in execution.items() if key != "source_revision"}
+    )
     bundle = example("task-output", "routine_output")
     output = validator("task-output")
     output.validate({**bundle, "outputs": []})
@@ -427,8 +483,10 @@ def test_wire_hashes_are_canonical_lowercase_hex(bad_hash):
 def test_content_schema_checks_empty_shape_and_exact_chunk_items():
     content = example("content", "events_content")
     empty = {
-        **content, "size_bytes": 0, "chunks": [], "content_hash":
-        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        **content,
+        "size_bytes": 0,
+        "chunks": [],
+        "content_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     }
     check = validator("content")
     check.validate(empty)
@@ -466,11 +524,17 @@ def authority_variant(security, event_type):
             event["payload"]["predecessor_claim"] = {**ref, "claim_id": "older-claim"}
         else:
             event["payload"]["scope"] = "transfer_ownership"
-            event["payload"]["predecessor_authorization"] = {**ref, "authorization_id": "older-auth"}
+            event["payload"]["predecessor_authorization"] = {
+                **ref,
+                "authorization_id": "older-auth",
+            }
     elif event_type in {"ownership_released", "ownership_revoked"}:
         event["payload"] = ref
     elif event_type == "lease_renewed":
-        event["payload"] = {**example("authority", "lease_renewal")["payload"], "ownership_ref": ref}
+        event["payload"] = {
+            **example("authority", "lease_renewal")["payload"],
+            "ownership_ref": ref,
+        }
     elif event_type == "result_accepted":
         event["payload"] = example("authority", f"{security}_acceptance")["payload"]
     elif event_type == "cancellation_confirmed":
@@ -493,7 +557,8 @@ def test_all_authority_event_payload_combinations(security, event_type):
     assert not check.is_valid({**event, "security_class": opposite})
     other_payload = (
         example("authority", f"{security}_acceptance")["payload"]
-        if event_type == "cancellation_confirmed" else {"request_id": "request-2"}
+        if event_type == "cancellation_confirmed"
+        else {"request_id": "request-2"}
     )
     assert not check.is_valid({**event, "payload": other_payload})
 
@@ -504,15 +569,21 @@ def test_authority_lineage_and_optional_cancellation_reference():
     critical = authority_variant("critical", "ownership_transferred")
     assert not check.is_valid({**routine, "event_type": "ownership_granted"})
     assert not check.is_valid({**critical, "event_type": "ownership_granted"})
-    assert not check.is_valid({**routine, "payload": {**routine["payload"], "predecessor_claim": None}})
-    assert not check.is_valid({**critical, "payload": {**critical["payload"], "predecessor_authorization": None}})
+    assert not check.is_valid(
+        {**routine, "payload": {**routine["payload"], "predecessor_claim": None}}
+    )
+    assert not check.is_valid(
+        {**critical, "payload": {**critical["payload"], "predecessor_authorization": None}}
+    )
     renewal = example("authority", "lease_renewal")
     assert not check.is_valid({**renewal, "payload": example("authority", "first_lease")})
     cancel = authority_variant("critical", "cancellation_confirmed")
     check.validate({**cancel, "payload": {"request_id": "request-1"}})
     check.validate({**cancel, "payload": {"request_id": "request-1", "ownership_ref": None}})
     request = {
-        "request_id": "request-1", "task_id": cancel["task_id"], "requester_node_id": "worker-b",
+        "request_id": "request-1",
+        "task_id": cancel["task_id"],
+        "requester_node_id": "worker-b",
         "requested_at": cancel["issued_at"],
     }
     validator("authority").validate(request)
@@ -529,12 +600,19 @@ def test_readiness_states_keep_unknown_values_distinct_from_zero():
     full = example("task-input", "full_readiness")
     assert not check.is_valid({**full, "missing_chunk_positions": [0]})
     assert not check.is_valid({**full, "status": "awaiting_content_verification"})
-    pending = {**full, "status": "awaiting_content_verification",
-               "observation": {**full["observation"], "content_verified": False}}
+    pending = {
+        **full,
+        "status": "awaiting_content_verification",
+        "observation": {**full["observation"], "content_verified": False},
+    }
     check.validate(pending)
     no_chunks = {
-        **pending, "status": "no_verified_chunks", "verified_chunk_positions": [],
-        "missing_chunk_positions": [0, 1], "available_verified_bytes": 0, "missing_logical_bytes": 3,
+        **pending,
+        "status": "no_verified_chunks",
+        "verified_chunk_positions": [],
+        "missing_chunk_positions": [0, 1],
+        "available_verified_bytes": 0,
+        "missing_logical_bytes": 3,
         "observation": {**pending["observation"], "verified_chunk_hashes": []},
     }
     check.validate(no_chunks)
@@ -550,7 +628,9 @@ def test_readiness_states_keep_unknown_values_distinct_from_zero():
         ("full_readiness", "chunk_size_bytes", 3, "chunk_size_bytes"),
     ],
 )
-def test_readiness_decode_rejects_conflicts_that_pass_structural_schema(label, field, value, error_field):
+def test_readiness_decode_rejects_conflicts_that_pass_structural_schema(
+    label, field, value, error_field
+):
     wire = {**example("task-input", label), field: value}
     validator("task-input", "InputReadiness").validate(wire)
     with pytest.raises(ValueError, match=error_field):
@@ -608,22 +688,36 @@ def test_example_dag_outputs_and_local_readiness_have_consistent_references():
     assert verify_content(content, (b"ab", b"c"))
     assert verify_content(summary, (b"xy", b"z"))
     validate_input_binding(
-        routine, decode(InputBinding, example("task-input", "direct_binding")), summary, chunk_size_bytes=2,
+        routine,
+        decode(InputBinding, example("task-input", "direct_binding")),
+        summary,
+        chunk_size_bytes=2,
     )
     binding = decode(InputBinding, example("task-input", "dependent_binding"))
     validate_input_binding(
-        critical, binding, content, chunk_size_bytes=2,
+        critical,
+        binding,
+        content,
+        chunk_size_bytes=2,
         producer_manifest=decode(OutputManifest, example("task-output", "routine_output")),
-        accepted_result=decode(authority.AuthorityEvent, example("authority", "routine_acceptance")),
+        accepted_result=decode(
+            authority.AuthorityEvent, example("authority", "routine_acceptance")
+        ),
     )
     for label in ("partial_readiness", "unknown_readiness", "full_readiness"):
         expected = decode(InputReadiness, example("task-input", label))
         actual = assess_input_readiness(
-            expected.node_id, critical.task_id, binding.input_id, chunk_size_bytes=2,
-            binding=binding, manifest=content, observation=expected.observation,
+            expected.node_id,
+            critical.task_id,
+            binding.input_id,
+            chunk_size_bytes=2,
+            binding=binding,
+            manifest=content,
+            observation=expected.observation,
         )
         assert actual == expected
     partial = decode(InputReadiness, example("task-input", "partial_readiness"))
     assert derive_input_availability_observation(partial, source_revision=8) == decode(
-        InputAvailabilityObservation, example("task-state", "partial_input_summary"),
+        InputAvailabilityObservation,
+        example("task-state", "partial_input_summary"),
     )

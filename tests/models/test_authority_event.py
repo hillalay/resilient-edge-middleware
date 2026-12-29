@@ -25,7 +25,6 @@ from edge_middleware.models.ownership import (
 )
 from edge_middleware.models.task_policy import TaskSecurityClass
 
-
 ISSUED_AT = datetime(2026, 11, 26, 9, tzinfo=UTC)
 
 
@@ -62,18 +61,26 @@ def ownership(request):
     if security_class is TaskSecurityClass.ROUTINE:
         initial = RoutineOwnershipClaim("claim-1", "task-1", "worker-a")
         prior = RoutineClaimRef("task-1", "worker-a", "claim-1")
-        transfer = RoutineOwnershipClaim(
-            "claim-2", "task-1", "worker-b", predecessor_claim=prior
-        )
+        transfer = RoutineOwnershipClaim("claim-2", "task-1", "worker-b", predecessor_claim=prior)
         reference = RoutineClaimRef("task-1", "worker-b", "claim-2")
     else:
         initial = CriticalOwnershipEvidence(
-            "auth-1", "task-1", "worker-a", "members-1", 4,
-            CriticalOwnershipScope.GRANT, QuorumDecisionRef("decision-1"),
+            "auth-1",
+            "task-1",
+            "worker-a",
+            "members-1",
+            4,
+            CriticalOwnershipScope.GRANT,
+            QuorumDecisionRef("decision-1"),
         )
         transfer = CriticalOwnershipEvidence(
-            "auth-2", "task-1", "worker-b", "members-1", 5,
-            CriticalOwnershipScope.TRANSFER, QuorumDecisionRef("decision-2"),
+            "auth-2",
+            "task-1",
+            "worker-b",
+            "members-1",
+            5,
+            CriticalOwnershipScope.TRANSFER,
+            QuorumDecisionRef("decision-2"),
             CriticalAuthorizationRef("task-1", "auth-1"),
         )
         reference = CriticalAuthorizationRef("task-1", "auth-2")
@@ -87,9 +94,7 @@ def ownership(request):
         AuthorityEventType.OWNERSHIP_RELEASED: reference,
         AuthorityEventType.OWNERSHIP_REVOKED: reference,
         AuthorityEventType.RESULT_ACCEPTED: ResultAcceptance("attempt-2", "manifest-1", reference),
-        AuthorityEventType.CANCELLATION_CONFIRMED: CancellationConfirmation(
-            "request-1", reference
-        ),
+        AuthorityEventType.CANCELLATION_CONFIRMED: CancellationConfirmation("request-1", reference),
     }
 
 
@@ -122,7 +127,7 @@ def test_structural_validation_uses_supplied_identity_and_time(ownership, monkey
 @pytest.mark.parametrize("event_type", list(AuthorityEventType))
 def test_rejects_ownership_context_from_another_security_class(ownership, event_type):
     security_class, payloads = ownership
-    other_class, = [value for value in TaskSecurityClass if value is not security_class]
+    (other_class,) = [value for value in TaskSecurityClass if value is not security_class]
 
     with pytest.raises(ValueError, match="security_class"):
         make_event(event_type, other_class, payloads[event_type])
