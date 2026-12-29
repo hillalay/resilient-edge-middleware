@@ -23,7 +23,7 @@ class LogEntry:
     """An authority event at a position in one log of the device that issued it.
 
     log_id names the log itself. It survives a normal restart and changes only when the
-    log is lost, unlike source_incarnation_id, which changes on every restart.
+    log is lost or rolled back, unlike source_incarnation_id, which changes on every restart.
     A matching record_digest shows intact content. It does not prove who sent the entry.
     """
 
@@ -81,6 +81,11 @@ class LogCoverage:
                 raise ValueError("extra_ranges must be ascending and separated by a gap")
             previous_last = last
         object.__setattr__(self, "extra_ranges", ranges)
+
+    @property
+    def last_sequence(self) -> int:
+        """The highest held position, or 0 when nothing is held."""
+        return self.extra_ranges[-1][1] if self.extra_ranges else self.contiguous_through
 
     def covers(self, sequence: int) -> bool:
         return 1 <= sequence <= self.contiguous_through or any(

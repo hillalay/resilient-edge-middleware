@@ -1,6 +1,7 @@
 """Append-only authority event log: the shared interface and an in-memory version."""
 
 from collections.abc import Iterable, Mapping
+from dataclasses import replace
 from enum import StrEnum
 from threading import Lock
 from typing import Protocol
@@ -13,6 +14,9 @@ from edge_middleware.models.record_digest import record_digest
 
 # (issuer_node_id, log_id)
 type LogKey = tuple[str, str]
+
+NOTHING_HELD = LogCoverage(0)
+ROLLED_BACK_MESSAGE = "peer holds unknown entries of this log; call recover_if_rolled_back() first"
 
 
 class ReceiveOutcome(StrEnum):
@@ -55,6 +59,27 @@ class EventLog(Protocol):
         A conflicting entry never replaces a held one and does not count as held. An
         unknown entry in this device's current log is a conflict, since only this device
         writes there.
+
+        The one exception is a position this device left unconfirmed in start_new_log().
+        The arriving entry is stored there, and a different unconfirmed one is quarantined.
+        """
+        ...
+
+    def start_new_log(self) -> str:
+        """Continue under a new log_id after an old backup was restored, and return it.
+
+        Every event of the current log keeps its position in the new log, so peers receive
+        those recorded after the restore. The old copies are kept but become unconfirmed:
+        they do not count as held until a peer sends the old log back.
+        """
+        ...
+
+    def recover_if_rolled_back(self, peer_summary: Mapping[LogKey, LogCoverage]) -> bool:
+        """Start a new log if the peer holds positions this device's current log lacks.
+
+        Call this with every peer summary, before missing_for() and before sending this
+        device's own summary. Return whether a new log was started. A device that has
+        already reached the highest position it lost cannot be recognized this way.
         """
         ...
 
@@ -65,7 +90,8 @@ class EventLog(Protocol):
     def missing_for(self, peer_summary: Mapping[LogKey, LogCoverage]) -> tuple[LogEntry, ...]:
         """Return held entries the peer lacks, in sequence order within each log.
 
-        This includes entries that were received from other devices.
+        This includes entries that were received from other devices, but not unconfirmed
+        ones. Raise ValueError if recover_if_rolled_back() is needed first.
         """
         ...
 
@@ -99,6 +125,7 @@ class InMemoryEventLog(EventLog):
         # Held content of each (issuer_node_id, event_id), whichever log it came from.
         self._event_digests: dict[tuple[str, str], str] = {}
         self._event_sequences: dict[tuple[LogKey, str], int] = {}
+        self._unconfirmed: dict[LogKey, dict[int, LogEntry]] = {}
         # A dict keeps arrival order and drops repeats of the same entry.
         self._quarantine: dict[LogEntry, None] = {}
         self._lock = Lock()
@@ -148,21 +175,38 @@ class InMemoryEventLog(EventLog):
             ):
                 self._quarantine[entry] = None
                 return ReceiveOutcome.CONFLICT
+            unconfirmed = self._unconfirmed.get(key, {}).pop(entry.sequence, None)
+            if unconfirmed is not None and unconfirmed != entry:
+                self._quarantine[unconfirmed] = None
+            self._quarantine.pop(entry, None)
             self._store_locked(entry)
             return ReceiveOutcome.STORED
 
+    def start_new_log(self) -> str:
+        with self._lock:
+            self._start_new_log_locked()
+            return self._log_id
+
+    def recover_if_rolled_back(self, peer_summary: Mapping[LogKey, LogCoverage]) -> bool:
+        with self._lock:
+            if not self._is_behind_locked(peer_summary):
+                return False
+            self._start_new_log_locked()
+            return True
+
     def summary(self) -> dict[LogKey, LogCoverage]:
         with self._lock:
-            return {key: _coverage(entries) for key, entries in self._entries.items()}
+            return {key: coverage_of(entries) for key, entries in self._entries.items()}
 
     def missing_for(self, peer_summary: Mapping[LogKey, LogCoverage]) -> tuple[LogEntry, ...]:
-        nothing = LogCoverage(0)
         with self._lock:
+            if self._is_behind_locked(peer_summary):
+                raise ValueError(ROLLED_BACK_MESSAGE)
             return tuple(
                 entries[sequence]
                 for key, entries in sorted(self._entries.items())
                 for sequence in sorted(entries)
-                if not peer_summary.get(key, nothing).covers(sequence)
+                if not peer_summary.get(key, NOTHING_HELD).covers(sequence)
             )
 
     def applicable_entries(self) -> tuple[LogEntry, ...]:
@@ -170,12 +214,26 @@ class InMemoryEventLog(EventLog):
             return tuple(
                 entries[sequence]
                 for _, entries in sorted(self._entries.items())
-                for sequence in range(1, _coverage(entries).contiguous_through + 1)
+                for sequence in range(1, coverage_of(entries).contiguous_through + 1)
             )
 
     def quarantined_entries(self) -> tuple[LogEntry, ...]:
         with self._lock:
             return tuple(self._quarantine)
+
+    def _is_behind_locked(self, peer_summary: Mapping[LogKey, LogCoverage]) -> bool:
+        own_key = (self._node_id, self._log_id)
+        peer_last = peer_summary.get(own_key, NOTHING_HELD).last_sequence
+        return peer_last > len(self._entries.get(own_key, {}))
+
+    def _start_new_log_locked(self) -> None:
+        old_key = (self._node_id, self._log_id)
+        self._log_id = str(uuid4())
+        old_entries = self._entries.pop(old_key, {})
+        self._unconfirmed[old_key] = old_entries
+        for entry in old_entries.values():
+            del self._event_sequences[old_key, entry.event.event_id]
+            self._store_locked(replace(entry, log_id=self._log_id))
 
     def _store_locked(self, entry: LogEntry) -> None:
         key = (entry.issuer_node_id, entry.log_id)
@@ -185,7 +243,7 @@ class InMemoryEventLog(EventLog):
         self._event_sequences[key, event_id] = entry.sequence
 
 
-def _coverage(sequences: Iterable[int]) -> LogCoverage:
+def coverage_of(sequences: Iterable[int]) -> LogCoverage:
     contiguous_through = 0
     ranges: list[tuple[int, int]] = []
     for sequence in sorted(sequences):

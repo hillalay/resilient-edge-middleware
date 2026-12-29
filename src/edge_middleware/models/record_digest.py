@@ -13,7 +13,7 @@ from edge_middleware.models.ownership import CriticalAuthorizationRef, RoutineCl
 MAX_EXACT_INTEGER = 2**53 - 1
 
 # The wire carries the reference type as a tag that the Python classes do not store.
-_REFERENCE_KINDS = {
+REFERENCE_KINDS = {
     RoutineClaimRef: "routine_claim",
     CriticalAuthorizationRef: "critical_authorization",
 }
@@ -38,9 +38,20 @@ def to_wire(value: object) -> object:
     if is_dataclass(value) and not isinstance(value, type):
         wire = {field.name: to_wire(getattr(value, field.name)) for field in fields(value)}
         if isinstance(value, (RoutineClaimRef, CriticalAuthorizationRef)):
-            wire["kind"] = _REFERENCE_KINDS[type(value)]
+            wire["kind"] = REFERENCE_KINDS[type(value)]
         return wire
     raise TypeError(f"{type(value).__name__} has no canonical wire form")
+
+
+def canonical_json(record: object) -> str:
+    """Return a record's RFC 8785 canonical JSON text."""
+    if not is_dataclass(record) or isinstance(record, type):
+        raise TypeError("record must be a model record")
+    # Standard json matches RFC 8785 here only because wire values contain no floats and
+    # field names are ASCII, so code point order equals the required UTF-16 key order.
+    return json.dumps(
+        to_wire(record), ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":")
+    )
 
 
 def record_digest(record: object) -> str:
@@ -48,11 +59,4 @@ def record_digest(record: object) -> str:
 
     The digest identifies content. It does not order records or prove who sent them.
     """
-    if not is_dataclass(record) or isinstance(record, type):
-        raise TypeError("record must be a model record")
-    # Standard json matches RFC 8785 here only because wire values contain no floats and
-    # field names are ASCII, so code point order equals the required UTF-16 key order.
-    canonical = json.dumps(
-        to_wire(record), ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":")
-    )
-    return sha256(canonical.encode("utf-8")).hexdigest()
+    return sha256(canonical_json(record).encode("utf-8")).hexdigest()

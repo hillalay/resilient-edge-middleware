@@ -12,15 +12,27 @@ from edge_middleware.models.ownership import RoutineClaimRef
 from edge_middleware.models.record_digest import record_digest
 from edge_middleware.models.task_policy import TaskSecurityClass
 from edge_middleware.sync.event_log import InMemoryEventLog, ReceiveOutcome
+from edge_middleware.sync.sqlite_event_log import SqliteEventLog
 
 AT = datetime(2026, 11, 26, 9, tzinfo=UTC)
 STORED, DUPLICATE, CONFLICT = ReceiveOutcome
 
 
-@pytest.fixture(params=[InMemoryEventLog])
-def make_log(request):
+@pytest.fixture(params=["memory", "sqlite"])
+def make_log(request, tmp_path):
     """Return a factory that opens a new, empty log for a node."""
-    return request.param
+    if request.param == "memory":
+        yield InMemoryEventLog
+        return
+    opened = []
+
+    def open_new_file(node_id):
+        opened.append(SqliteEventLog(tmp_path / f"{len(opened)}.db", node_id))
+        return opened[-1]
+
+    yield open_new_file
+    for log in opened:
+        log.close()
 
 
 def make_event(number, issuer="node-a", *, claim="claim-1", at=AT):
@@ -305,3 +317,106 @@ def test_returned_summary_is_a_snapshot(make_log):
 def test_node_id_is_validated(make_log, node_id, error):
     with pytest.raises(error, match="node_id"):
         make_log(node_id)
+
+
+def test_new_log_continues_own_events_and_stops_vouching_for_the_old_copy(make_log):
+    log = make_log("node-a")
+    old_log_id = log.log_id
+    for n in (1, 2):
+        log.append(make_event(n))
+    other = make_entry(1, make_event(1, "node-b"))
+    log.receive(other)
+
+    new_log_id = log.start_new_log()
+
+    assert log.log_id == new_log_id != old_log_id
+    assert log.summary() == {
+        ("node-a", new_log_id): LogCoverage(2),
+        ("node-b", "log-1"): LogCoverage(1),
+    }
+    copies = tuple(make_entry(n, log_id=new_log_id) for n in (1, 2))
+    assert log.applicable_entries() == log.missing_for({}) == (*copies, other)
+    assert log.append(make_event(2)) == copies[1]
+    assert log.append(make_event(3)).sequence == 3
+    assert log.quarantined_entries() == ()
+
+
+def test_new_log_can_be_started_from_an_empty_log(make_log):
+    log = make_log("node-a")
+    first = log.log_id
+
+    assert first != log.start_new_log() != log.start_new_log()
+    assert log.summary() == {}
+
+
+def test_peer_confirms_or_replaces_unconfirmed_positions(make_log):
+    log = make_log("node-a")
+    old_log_id = log.log_id
+    wrong = [log.append(make_event(n)) for n in ("same", "wrong")][1]
+    log.start_new_log()
+    same = make_entry(1, make_event("same"), log_id=old_log_id)
+    original = make_entry(2, make_event("original"), log_id=old_log_id)
+
+    assert [log.receive(entry) for entry in (same, original)] == [STORED, STORED]
+    assert [log.receive(entry) for entry in (same, original)] == [DUPLICATE, DUPLICATE]
+    assert log.summary()["node-a", old_log_id] == LogCoverage(2)
+    assert log.quarantined_entries() == (wrong,)
+    # The replaced decision is not lost: it stays in the new log.
+    assert wrong.event in [entry.event for entry in log.applicable_entries()]
+
+
+def test_unconfirmed_copy_does_not_block_the_same_event_at_its_original_position(make_log):
+    log = make_log("node-a")
+    old_log_id = log.log_id
+    repeated = log.append(make_event("repeated"))
+    log.start_new_log()
+
+    # The device had lost this event at position 2 and recorded it again at position 1.
+    assert log.receive(make_entry(2, repeated.event, log_id=old_log_id)) is STORED
+    first = make_entry(1, make_event("original"), log_id=old_log_id)
+    assert log.receive(first) is STORED
+    assert log.summary()["node-a", old_log_id] == LogCoverage(2)
+    assert log.quarantined_entries() == (repeated,)
+
+
+def test_entry_leaves_quarantine_when_recovery_makes_it_storable(make_log):
+    log = make_log("node-a")
+    lost = make_entry(1, log_id=log.log_id)
+    assert log.receive(lost) is CONFLICT
+    assert log.recover_if_rolled_back({("node-a", log.log_id): LogCoverage(1)})
+
+    assert log.receive(lost) is STORED
+    assert log.quarantined_entries() == ()
+
+
+@pytest.mark.parametrize(
+    "coverage", [LogCoverage(3), LogCoverage(0, ((3, 3),)), LogCoverage(1, ((3, 5), (9, 9)))]
+)
+def test_peer_knowing_later_own_positions_reveals_a_rollback_once(make_log, coverage):
+    log = make_log("node-a")
+    for n in (1, 2):
+        log.append(make_event(n))
+    peer = {("node-a", log.log_id): coverage}
+
+    with pytest.raises(ValueError, match="recover_if_rolled_back"):
+        log.missing_for(peer)
+    assert log.recover_if_rolled_back(peer) is True
+    recovered = log.log_id, state(log)
+
+    assert log.recover_if_rolled_back(peer) is False
+    assert (log.log_id, state(log)) == recovered
+    assert [entry.sequence for entry in log.missing_for(peer)] == [1, 2]
+
+
+def test_ordinary_peer_summaries_do_not_start_a_new_log(make_log):
+    log = make_log("node-a")
+    for n in (1, 2):
+        log.append(make_event(n))
+    before = log.log_id
+    for coverage in (LogCoverage(0), LogCoverage(1), LogCoverage(2), LogCoverage(0, ((2, 2),))):
+        assert log.recover_if_rolled_back({("node-a", before): coverage}) is False
+    others = {("node-a", "other-log"): LogCoverage(9), ("node-b", before): LogCoverage(9)}
+
+    assert log.recover_if_rolled_back(others) is False
+    assert log.recover_if_rolled_back({}) is False
+    assert log.log_id == before
