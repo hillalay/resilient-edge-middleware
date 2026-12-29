@@ -92,7 +92,9 @@ class OutputManifest:
                 raise TypeError("outputs must contain OutputEntry instances")
         if len({entry.output_id for entry in outputs}) != len(outputs):
             raise ValueError("outputs must not contain duplicate output_id values")
-        object.__setattr__(self, "outputs", outputs)
+        object.__setattr__(
+            self, "outputs", tuple(sorted(outputs, key=lambda entry: entry.output_id))
+        )
 
     @property
     def manifest_key(self) -> tuple[str, str]:

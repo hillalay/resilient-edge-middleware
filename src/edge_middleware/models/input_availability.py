@@ -23,6 +23,7 @@ class InputAvailabilityObservation:
     task_id: str
     input_id: str
     available_verified_bytes: int
+    source_incarnation_id: str
     source_revision: int
     observed_at: datetime
     expected_content_hash: str | None = None
@@ -33,6 +34,7 @@ class InputAvailabilityObservation:
         validate_identifier(self.task_id, "task_id")
         validate_identifier(self.input_id, "input_id")
         validate_nonnegative_int(self.available_verified_bytes, "available_verified_bytes")
+        validate_identifier(self.source_incarnation_id, "source_incarnation_id")
         validate_nonnegative_int(self.source_revision, "source_revision")
         object.__setattr__(
             self,
@@ -44,3 +46,13 @@ class InputAvailabilityObservation:
             if self.available_verified_bytes > self.expected_size_bytes:
                 raise ValueError("available_verified_bytes must not exceed expected_size_bytes")
         object.__setattr__(self, "observed_at", as_utc(self.observed_at, "observed_at"))
+
+    @property
+    def source_stream_key(self) -> tuple[str, str, str, str | None, str]:
+        return (
+            self.node_id,
+            self.task_id,
+            self.input_id,
+            self.expected_content_hash,
+            self.source_incarnation_id,
+        )

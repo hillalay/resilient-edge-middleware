@@ -39,7 +39,9 @@ class NodeContentAvailability:
         object.__setattr__(self, "observed_at", as_utc(self.observed_at, "observed_at"))
 
         hashes = self.verified_chunk_hashes
-        if not isinstance(hashes, Sequence) or isinstance(hashes, (str, bytes, bytearray, memoryview)):
+        if not isinstance(hashes, Sequence) or isinstance(
+            hashes, (str, bytes, bytearray, memoryview)
+        ):
             raise TypeError("verified_chunk_hashes must be a sequence of SHA-256 digests")
         verified = tuple(normalize_sha256(value, "verified_chunk_hashes") for value in hashes)
         verified_set = set(verified)
@@ -160,20 +162,27 @@ class InputReadiness:
 
     def __post_init__(self) -> None:
         _validate_readiness_context(
-            self.node_id, self.task_id, self.input_id, self.chunk_size_bytes,
-            self.manifest, self.observation,
+            self.node_id,
+            self.task_id,
+            self.input_id,
+            self.chunk_size_bytes,
+            self.manifest,
+            self.observation,
         )
         if type(self.status) is not InputReadinessStatus:
             raise TypeError("status must be an InputReadinessStatus member")
         if self.observation is None:
             statuses = (
                 (InputReadinessStatus.UNRESOLVED_INPUT, InputReadinessStatus.MANIFEST_UNKNOWN)
-                if self.manifest is None else (InputReadinessStatus.OBSERVATION_UNKNOWN,)
+                if self.manifest is None
+                else (InputReadinessStatus.OBSERVATION_UNKNOWN,)
             )
             if self.status not in statuses:
                 raise ValueError("status must match the missing manifest or observation")
             if any(getattr(self, field) is not None for field in _MEASUREMENT_FIELDS):
-                raise ValueError("chunk positions and byte totals must be None without an observation")
+                raise ValueError(
+                    "chunk positions and byte totals must be None without an observation"
+                )
             return
 
         if self.manifest is None:
@@ -184,11 +193,15 @@ class InputReadiness:
         for field, expected in zip(_MEASUREMENT_FIELDS, measurements, strict=True):
             value = getattr(self, field)
             if type(value) is not type(expected):
-                raise TypeError(f"{field} must be a {type(expected).__name__} for a known observation")
+                raise TypeError(
+                    f"{field} must be a {type(expected).__name__} for a known observation"
+                )
             if type(value) is tuple and any(type(position) is not int for position in value):
                 raise TypeError(f"{field} must contain integer chunk positions")
             if value != expected:
-                raise ValueError(f"{field} must match the values derived from the source observation")
+                raise ValueError(
+                    f"{field} must match the values derived from the source observation"
+                )
 
     @property
     def data_ready(self) -> bool | None:
@@ -209,7 +222,12 @@ def assess_input_readiness(
 ) -> InputReadiness:
     """Assess a previously resolved binding against selected records for the target."""
     reported_manifest = _validate_readiness_context(
-        node_id, task_id, input_id, chunk_size_bytes, manifest, observation,
+        node_id,
+        task_id,
+        input_id,
+        chunk_size_bytes,
+        manifest,
+        observation,
     )
     if binding is not None:
         if type(binding) is not InputBinding:
@@ -221,21 +239,37 @@ def assess_input_readiness(
 
     if binding is None:
         return InputReadiness(
-            node_id, task_id, input_id, chunk_size_bytes, InputReadinessStatus.UNRESOLVED_INPUT,
+            node_id,
+            task_id,
+            input_id,
+            chunk_size_bytes,
+            InputReadinessStatus.UNRESOLVED_INPUT,
         )
     if manifest is None:
         return InputReadiness(
-            node_id, task_id, input_id, chunk_size_bytes, InputReadinessStatus.MANIFEST_UNKNOWN,
+            node_id,
+            task_id,
+            input_id,
+            chunk_size_bytes,
+            InputReadinessStatus.MANIFEST_UNKNOWN,
         )
     if observation is None:
         return InputReadiness(
-            node_id, task_id, input_id, chunk_size_bytes, InputReadinessStatus.OBSERVATION_UNKNOWN,
+            node_id,
+            task_id,
+            input_id,
+            chunk_size_bytes,
+            InputReadinessStatus.OBSERVATION_UNKNOWN,
             manifest=manifest,
         )
 
     status, present, missing, available_bytes, missing_bytes = _measure_content(observation)
     return InputReadiness(
-        node_id, task_id, input_id, chunk_size_bytes, status,
+        node_id,
+        task_id,
+        input_id,
+        chunk_size_bytes,
+        status,
         manifest=manifest,
         observation=observation,
         verified_chunk_positions=present,
@@ -286,11 +320,16 @@ def estimate_transfer_bytes(node_id: str, inputs: Iterable[InputReadiness]) -> i
 
 
 def derive_input_availability_observation(
-    assessment: InputReadiness, *, source_revision: int
+    assessment: InputReadiness, *, source_incarnation_id: str, source_revision: int
 ) -> InputAvailabilityObservation | None:
-    """Project known bytes into the legacy task-input stream with its own revision."""
+    """Project known bytes into the caller's own task-input stream.
+
+    source_incarnation_id names the process that keeps source_revision. It is not copied
+    from the assessed observation, which an earlier process may have written.
+    """
     if type(assessment) is not InputReadiness:
         raise TypeError("assessment must be an InputReadiness")
+    validate_identifier(source_incarnation_id, "source_incarnation_id")
     validate_nonnegative_int(source_revision, "source_revision")
     observation = assessment.observation
     if observation is None or assessment.available_verified_bytes is None:
@@ -300,6 +339,7 @@ def derive_input_availability_observation(
         task_id=assessment.task_id,
         input_id=assessment.input_id,
         available_verified_bytes=assessment.available_verified_bytes,
+        source_incarnation_id=source_incarnation_id,
         source_revision=source_revision,
         observed_at=observation.observed_at,
         expected_content_hash=observation.content_hash,

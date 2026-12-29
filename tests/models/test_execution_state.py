@@ -8,7 +8,6 @@ from edge_middleware.models.execution_state import ExecutionState, ExecutionStat
 from edge_middleware.models.task_lifecycle import TaskStatus
 from edge_middleware.models.task_state import TaskStateObservation
 
-
 OBSERVED_AT = datetime(2026, 11, 26, 9, tzinfo=UTC)
 OFFSET = timezone(timedelta(hours=3))
 
@@ -16,8 +15,17 @@ OFFSET = timezone(timedelta(hours=3))
 @pytest.fixture
 def execution():
     return ExecutionState(
-        "task-1", "attempt-1", "worker-a", ExecutionStatus.RUNNING, 0, OBSERVED_AT
+        "task-1", "attempt-1", "worker-a", ExecutionStatus.RUNNING, "boot-1", 0, OBSERVED_AT
     )
+
+
+def test_restart_starts_a_separate_revision_stream(execution):
+    before = replace(execution, status=ExecutionStatus.SUCCEEDED, source_revision=57)
+    after = replace(before, source_incarnation_id="boot-2", source_revision=0)
+
+    assert before.source_stream_key == ("task-1", "attempt-1", "worker-a", "boot-1")
+    assert after.source_stream_key == ("task-1", "attempt-1", "worker-a", "boot-2")
+    assert replace(before, source_revision=58).source_stream_key == before.source_stream_key
 
 
 def test_execution_status_values_and_json_serialization():
@@ -32,7 +40,8 @@ def test_execution_status_values_and_json_serialization():
     serialized = json.loads(json.dumps(list(ExecutionStatus)))
     assert serialized == list(expected.values())
     assert all(
-        ExecutionStatus(value) is member for value, member in zip(serialized, ExecutionStatus)
+        ExecutionStatus(value) is member
+        for value, member in zip(serialized, ExecutionStatus, strict=True)
     )
 
 
@@ -49,7 +58,7 @@ def test_reassignment_keeps_progress_in_each_attempt(execution):
 
 def test_failed_and_succeeded_attempts_do_not_change_logical_task_observation(execution):
     task = TaskStateObservation(
-        "task-1", "observer-a", TaskStatus.RUNNING, 0, OBSERVED_AT, ["attempt-1"]
+        "task-1", "observer-a", TaskStatus.RUNNING, "boot-1", 0, OBSERVED_AT, ["attempt-1"]
     )
 
     failed = replace(execution, status=ExecutionStatus.FAILED, failure_code="compute_error")
@@ -104,6 +113,7 @@ def test_wall_times_are_normalized_independently_without_ordering(execution):
         ("worker_node_id", b"worker-a"),
         ("status", "running"),
         ("status", TaskStatus.RUNNING),
+        ("source_incarnation_id", None),
         ("source_revision", True),
         ("source_revision", 1.5),
         ("progress_bps", False),
@@ -119,7 +129,10 @@ def test_rejects_wrong_types(execution, field, value):
         replace(execution, **{field: value})
 
 
-@pytest.mark.parametrize("field", ["task_id", "execution_id", "worker_node_id", "failure_code"])
+@pytest.mark.parametrize(
+    "field",
+    ["task_id", "execution_id", "worker_node_id", "source_incarnation_id", "failure_code"],
+)
 def test_rejects_blank_identifiers_and_codes(execution, field):
     with pytest.raises(ValueError, match=field):
         replace(execution, **{field: " \t"})

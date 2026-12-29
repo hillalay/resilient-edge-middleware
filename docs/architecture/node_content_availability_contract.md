@@ -95,11 +95,16 @@ yetki koşulları da yürütmeden önce denetlenir.
 `derive_input_availability_observation`, yalnız bilinen bir değerlendirmeden
 `InputAvailabilityObservation` üretir. Görev, girdi ve düğüm kimliklerini,
 beklenen hash ve boyutu, doğrulanmış mantıksal baytı ve aynı UTC gözlem zamanını
-taşır. Çağıran `(node_id, task_id, input_id, expected_content_hash)` akışı için
-geçerli `source_revision` değerini ayrıca verir. İçerik düzeni akışındaki
-sayacın kapsamı farklıdır. Süreç örneği ve düzen bağlamı, Phase 4 özetini
-kullanan sonraki taşıma katmanında saklanır. Phase 4 modelinin kurucusu ve
-alanları korunur. Özet, tam doğrulama sonucunu taşımaz.
+taşır. Çağıran `source_incarnation_id` ve `source_revision` değerlerini
+`(node_id, task_id, input_id, expected_content_hash, source_incarnation_id)`
+akışı için ayrıca verir. İçerik düzeni akışındaki sayacın kapsamı farklıdır.
+
+`source_incarnation_id`, özetin sayacını tutan sürecin kimliğidir ve kaynak
+gözlemden kopyalanmaz. Yeniden başlayan bir süreç, önceki sürecin diskte kalan
+gözlemini okuyabilir. Eski kimlik kopyalansaydı yeni sürecin `0` numaralı özeti
+eski akışa girer ve o akıştaki `57` numaralı özetin gerisinde kalırdı.
+Parçalama düzeni bağlamı, özeti kullanan sonraki taşıma katmanında saklanır.
+Özet, tam doğrulama sonucunu taşımaz.
 [Dağıtık durum sözleşmesi](distributed_state_contract.md)
 
 ## H1 ve H2 ölçümleri

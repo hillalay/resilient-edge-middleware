@@ -56,9 +56,10 @@ ayrı olay kaydında değerlendirilir.
 | `task_id` | ID | Z / — | — | Gözlemin mantıksal görevi. |
 | `observer_node_id` | ID | Z / — | — | Raporlayan düğüm. Akışın kaynak kapsamı. |
 | `observed_status` | `TaskStatus` | Z / — | — | Düğümün yerel görev görünümü. **H1** için gözlemsel veri. |
-| `source_revision` | int | Z / — | sayaç | `(task_id, observer_node_id)` ve süreç örneğinde `≥ 0`. |
+| `source_incarnation_id` | ID | Z / — | — | Gözlemci süreç örneği. Yeniden başlatma ayrı örnek oluşturur. |
+| `source_revision` | int | Z / — | sayaç | `(task_id, observer_node_id, source_incarnation_id)` akışında `≥ 0`. |
 | `observed_at` | UTC | Z / — | tarih-saat | Fiziksel gözlem zamanı. Global sıralama için kullanılmaz. |
-| `known_execution_ids` | ID dizisi | İ / `[]` | — | Görev kapsamındaki bilinen girişimler. Tekrarsız ve kısmi olabilir. |
+| `known_execution_ids` | ID dizisi | İ / `[]` | — | Görev kapsamındaki bilinen girişimler. Tekrarsızdır ve kısmi olabilir. Geliş sırası anlamsızdır, Python kurucusu sıralar. |
 
 ### `ExecutionState`
 
@@ -72,7 +73,8 @@ sonucu ve mantıksal kabul kararı farklı kayıtlar üzerinden izlenir.
 | `execution_id` | ID | Z / — | — | Görev içindeki yürütme girişimi. **H1** mükerrer yürütmeyi saymaya yardımcı olur. |
 | `worker_node_id` | ID | Z / — | — | Yürütme gözlemini bildiren çalışan. |
 | `status` | `ExecutionStatus` | Z / — | — | Girişim durumu. **H1** gözlemsel veri. |
-| `source_revision` | int | Z / — | sayaç | `(task_id, execution_id, worker_node_id)` ve süreç örneğinde `≥ 0`. |
+| `source_incarnation_id` | ID | Z / — | — | Çalışan süreç örneği. Yeniden başlatma ayrı örnek oluşturur. |
+| `source_revision` | int | Z / — | sayaç | `(task_id, execution_id, worker_node_id, source_incarnation_id)` akışında `≥ 0`. |
 | `observed_at` | UTC | Z / — | tarih-saat | Raporun fiziksel gözlem zamanı. |
 | `progress_bps` | int | İ, N / `null` | baz puan | `0–10000` dahil. `10000` yüzde yüz, `null` bilinmeyen. |
 | `started_at` | UTC | İ, N / `null` | tarih-saat | Girişim başlangıcı. Bilinmiyorsa `null`. **H1** teşhis verisi. |
@@ -92,7 +94,8 @@ ayrı hesaplanır.
 | `task_id` | ID | Z / — | — | Tüketici görev kimliği. |
 | `input_id` | ID | Z / — | — | Görev kapsamındaki girdi. |
 | `available_verified_bytes` | int | Z / — | bayt | Girdinin yerelde doğrulanmış mantıksal baytı, `≥ 0`; bilinen toplamı aşamaz. **H1/H2**. |
-| `source_revision` | int | Z / — | sayaç | `(node_id, task_id, input_id, expected_content_hash)` ve süreç örneğinde `≥ 0`. |
+| `source_incarnation_id` | ID | Z / — | — | Bu özetin sayacını tutan süreç örneği. Yeniden başlatma ayrı örnek oluşturur. |
+| `source_revision` | int | Z / — | sayaç | `(node_id, task_id, input_id, expected_content_hash, source_incarnation_id)` akışında `≥ 0`. |
 | `observed_at` | UTC | Z / — | tarih-saat | Kaynak gözlem zamanı. Phase 6.3 dönüşümü bu zamanı taşır. |
 | `expected_content_hash` | SHA-256 | İ, N / `null` | — | Beklenen içerik sürümü. `null` içerik kimliğinin bilinmediğini gösterir. |
 | `expected_size_bytes` | int | İ, N / `null` | bayt | Toplam beklenen boyut `≥ 0`. `null` bilinmeyen, `0` boş veri. **H1/H2**. |
@@ -351,7 +354,7 @@ eşleşmeyi, yetki ve geçerli sonucu ayrıca çözer.
 | `execution_id` | ID | Z / — | — | Paketi bildiren görev içi girişim. Yürütme gözlemi ve kabul olayıyla eşleşir. |
 | `worker_node_id` | ID | Z / — | — | Girişimin çalışanı. Rutin claim'de sahip düğümle, kritik yetkide çözümlenmiş kayıtla karşılaştırılır. |
 | `ownership_ref` | `OwnershipReference` | Z / — | — | Paketin görevine ait tipli sahiplik referansı. |
-| `outputs` | `OutputEntry[]` | Z / — | — | Adlandırılmış çıktılar. `output_id` paket içinde benzersiz. Veri çıktısı yoksa açık `[]`. |
+| `outputs` | `OutputEntry[]` | Z / — | — | Adlandırılmış çıktılar. `output_id` paket içinde benzersiz, Python kurucusu buna göre sıralar. Veri çıktısı yoksa açık `[]`. |
 
 ### `OutputEntry`
 

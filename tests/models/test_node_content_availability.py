@@ -16,7 +16,6 @@ from edge_middleware.models.node_content_availability import (
 )
 from edge_middleware.models.task_io import InputBinding
 
-
 OBSERVED_AT = datetime(2026, 11, 26, 9, tzinfo=UTC)
 TARGET = "node-a"
 TASK_ID = "task-1"
@@ -34,15 +33,25 @@ def make_manifest(data, chunk_size_bytes=CHUNK_SIZE):
 
 def make_observation(manifest, hashes=(), *, content_verified=False):
     return NodeContentAvailability(
-        TARGET, manifest, hashes, content_verified, OBSERVED_AT, "process-a", 9,
+        TARGET,
+        manifest,
+        hashes,
+        content_verified,
+        OBSERVED_AT,
+        "process-a",
+        9,
     )
 
 
 def assess(manifest, observation, *, task_id=TASK_ID, input_id=INPUT_ID, node_id=TARGET):
     return assess_input_readiness(
-        node_id, task_id, input_id, chunk_size_bytes=manifest.chunk_size_bytes,
+        node_id,
+        task_id,
+        input_id,
+        chunk_size_bytes=manifest.chunk_size_bytes,
         binding=InputBinding(task_id, input_id, manifest.content_hash),
-        manifest=manifest, observation=observation,
+        manifest=manifest,
+        observation=observation,
     )
 
 
@@ -67,7 +76,13 @@ def observation(manifest):
     ],
 )
 def test_accessibility_counts_each_logical_chunk_position(
-    manifest, hash_positions, full_verified, status, present, missing, logical_missing,
+    manifest,
+    hash_positions,
+    full_verified,
+    status,
+    present,
+    missing,
+    logical_missing,
 ):
     hashes = [manifest.chunks[position].chunk_hash for position in hash_positions]
     report = make_observation(manifest, hashes, content_verified=full_verified)
@@ -97,7 +112,12 @@ def test_direct_readiness_construction_requires_the_source_node(manifest, observ
     result = InputReadiness(node_id=TARGET, **record)
     assert result == assess(manifest, observation)
     assert estimate_transfer_bytes(TARGET, [result]) == 1
-    assert derive_input_availability_observation(result, source_revision=0).node_id == TARGET
+    assert (
+        derive_input_availability_observation(
+            result, source_incarnation_id="process-a", source_revision=0
+        ).node_id
+        == TARGET
+    )
     with pytest.raises(ValueError, match="node_id"):
         InputReadiness(node_id="other-node", **record)
 
@@ -124,7 +144,9 @@ def test_direct_readiness_construction_requires_the_source_node(manifest, observ
         ("status", InputReadinessStatus.PARTIAL.value, TypeError),
     ],
 )
-def test_replacing_readiness_cannot_override_calculated_values(manifest, observation, field, value, error):
+def test_replacing_readiness_cannot_override_calculated_values(
+    manifest, observation, field, value, error
+):
     with pytest.raises(error, match=field):
         replace(assess(manifest, observation), **{field: value})
 
@@ -143,7 +165,8 @@ def test_readiness_requires_observation_to_match_content_and_layout(manifest, ob
 
 
 def test_unknown_states_do_not_infer_empty_inventory_or_create_legacy_observations(
-    manifest, observation,
+    manifest,
+    observation,
 ):
     binding = InputBinding(TASK_ID, INPUT_ID, manifest.content_hash)
     for selected_binding, selected_manifest, selected_report, status in (
@@ -152,8 +175,13 @@ def test_unknown_states_do_not_infer_empty_inventory_or_create_legacy_observatio
         (binding, manifest, None, InputReadinessStatus.OBSERVATION_UNKNOWN),
     ):
         result = assess_input_readiness(
-            TARGET, TASK_ID, INPUT_ID, chunk_size_bytes=CHUNK_SIZE,
-            binding=selected_binding, manifest=selected_manifest, observation=selected_report,
+            TARGET,
+            TASK_ID,
+            INPUT_ID,
+            chunk_size_bytes=CHUNK_SIZE,
+            binding=selected_binding,
+            manifest=selected_manifest,
+            observation=selected_report,
         )
         assert result.status is status
         assert result.verified_chunk_positions is None
@@ -162,7 +190,12 @@ def test_unknown_states_do_not_infer_empty_inventory_or_create_legacy_observatio
         assert result.missing_logical_bytes is None
         assert result.data_ready is None
         assert estimate_transfer_bytes(TARGET, (result,)) is None
-        assert derive_input_availability_observation(result, source_revision=0) is None
+        assert (
+            derive_input_availability_observation(
+                result, source_incarnation_id="process-a", source_revision=0
+            )
+            is None
+        )
         with pytest.raises(ValueError, match="must be None"):
             replace(result, missing_logical_bytes=0)
         with pytest.raises(ValueError, match="must be None"):
@@ -180,13 +213,22 @@ def test_unknown_states_do_not_infer_empty_inventory_or_create_legacy_observatio
     ],
 )
 def test_assessment_checks_requested_identities(
-    manifest, observation, task_id, input_id, node_id, error_field,
+    manifest,
+    observation,
+    task_id,
+    input_id,
+    node_id,
+    error_field,
 ):
     with pytest.raises(ValueError, match=error_field):
         assess_input_readiness(
-            node_id, task_id, input_id, chunk_size_bytes=CHUNK_SIZE,
+            node_id,
+            task_id,
+            input_id,
+            chunk_size_bytes=CHUNK_SIZE,
             binding=InputBinding(TASK_ID, INPUT_ID, manifest.content_hash),
-            manifest=manifest, observation=observation,
+            manifest=manifest,
+            observation=observation,
         )
 
 
@@ -194,8 +236,12 @@ def test_assessment_rejects_a_different_content_version(manifest, observation):
     newer = make_manifest(b"ababy")
     with pytest.raises(ValueError, match="content_hash"):
         assess_input_readiness(
-            TARGET, TASK_ID, INPUT_ID, chunk_size_bytes=CHUNK_SIZE,
-            binding=InputBinding(TASK_ID, INPUT_ID, newer.content_hash), manifest=manifest,
+            TARGET,
+            TASK_ID,
+            INPUT_ID,
+            chunk_size_bytes=CHUNK_SIZE,
+            binding=InputBinding(TASK_ID, INPUT_ID, newer.content_hash),
+            manifest=manifest,
         )
     with pytest.raises(ValueError, match="exact selected manifest"):
         assess(newer, observation)
@@ -208,8 +254,12 @@ def test_assessment_rejects_a_different_layout_even_for_the_same_content(manifes
         assess(alternate, observation)
     with pytest.raises(ValueError, match="configured chunk_size_bytes"):
         assess_input_readiness(
-            TARGET, TASK_ID, INPUT_ID, chunk_size_bytes=3,
-            binding=InputBinding(TASK_ID, INPUT_ID, manifest.content_hash), manifest=manifest,
+            TARGET,
+            TASK_ID,
+            INPUT_ID,
+            chunk_size_bytes=3,
+            binding=InputBinding(TASK_ID, INPUT_ID, manifest.content_hash),
+            manifest=manifest,
         )
 
 
@@ -217,7 +267,9 @@ def test_same_layout_key_cannot_relabel_a_report_for_conflicting_manifest_metada
     selected = make_manifest(b"abcdef")
     conflicted = replace(selected, chunks=tuple(reversed(selected.chunks)))
     report = make_observation(
-        selected, [chunk.chunk_hash for chunk in selected.chunks], content_verified=True,
+        selected,
+        [chunk.chunk_hash for chunk in selected.chunks],
+        content_verified=True,
     )
 
     assert conflicted.layout_key == selected.layout_key
@@ -226,7 +278,8 @@ def test_same_layout_key_cannot_relabel_a_report_for_conflicting_manifest_metada
         assess(conflicted, report)
     with pytest.raises(ValueError, match="conflicting manifests"):
         estimate_transfer_bytes(
-            TARGET, [assess(selected, report), assess(conflicted, None, input_id="other")],
+            TARGET,
+            [assess(selected, report), assess(conflicted, None, input_id="other")],
         )
 
 
@@ -255,7 +308,8 @@ def test_physical_equivalence_requires_hash_and_size():
 
 
 def test_transfer_estimate_rejects_mixed_nodes_bindings_layouts_and_process_instances(
-    manifest, observation,
+    manifest,
+    observation,
 ):
     known = assess(manifest, observation)
     alternate = make_manifest(b"ababc", chunk_size_bytes=3)
@@ -284,12 +338,15 @@ def test_transfer_estimate_uses_one_report_per_source_stream(manifest, observati
 
 
 @pytest.mark.parametrize("content_verified", [False, True])
-def test_empty_content_still_distinguishes_full_verification_from_zero_missing_bytes(content_verified):
+def test_empty_content_still_distinguishes_full_verification_from_zero_missing_bytes(
+    content_verified,
+):
     empty = make_manifest(b"")
     result = assess(empty, make_observation(empty, content_verified=content_verified))
 
     expected_status = (
-        InputReadinessStatus.VERIFIED if content_verified
+        InputReadinessStatus.VERIFIED
+        if content_verified
         else InputReadinessStatus.AWAITING_CONTENT_VERIFICATION
     )
     assert result.status is expected_status
@@ -297,7 +354,12 @@ def test_empty_content_still_distinguishes_full_verification_from_zero_missing_b
     assert result.verified_chunk_positions == result.missing_chunk_positions == ()
     assert result.available_verified_bytes == result.missing_logical_bytes == 0
     assert estimate_transfer_bytes(TARGET, [result]) == 0
-    assert derive_input_availability_observation(result, source_revision=0).expected_size_bytes == 0
+    assert (
+        derive_input_availability_observation(
+            result, source_incarnation_id="process-a", source_revision=0
+        ).expected_size_bytes
+        == 0
+    )
     assert assess(empty, None).data_ready is None
 
 
@@ -345,7 +407,9 @@ def test_report_validates_supplied_field_types_and_values(observation, field, va
 
 def test_revisions_are_scoped_and_accessibility_can_decrease_after_eviction(manifest, observation):
     without_local_chunks = replace(observation, verified_chunk_hashes=(), source_revision=10)
-    after_restart = replace(without_local_chunks, source_incarnation_id="process-b", source_revision=0)
+    after_restart = replace(
+        without_local_chunks, source_incarnation_id="process-b", source_revision=0
+    )
     other_version = make_observation(make_manifest(b"ababy"))
     other_layout = make_observation(make_manifest(b"ababc", chunk_size_bytes=3))
 
@@ -360,17 +424,50 @@ def test_revisions_are_scoped_and_accessibility_can_decrease_after_eviction(mani
     assert assess(manifest, after_restart).available_verified_bytes == 0
 
 
-def test_legacy_projection_uses_task_input_revision_and_the_original_wall_time(manifest, observation):
+def test_projection_after_restart_carries_the_projecting_process_identity(manifest, observation):
+    # process-b restarts its counter and summarizes the report left on disk by process-a.
+    assessment = assess(manifest, observation)
+    before = derive_input_availability_observation(
+        assessment, source_incarnation_id="process-a", source_revision=57
+    )
+    after = derive_input_availability_observation(
+        assessment, source_incarnation_id="process-b", source_revision=0
+    )
+
+    assert observation.source_incarnation_id == "process-a"
+    assert after.source_incarnation_id == "process-b"
+    assert after.source_stream_key != before.source_stream_key
+    with pytest.raises(ValueError, match="source_incarnation_id"):
+        derive_input_availability_observation(
+            assessment, source_incarnation_id="", source_revision=0
+        )
+
+
+def test_legacy_projection_uses_task_input_revision_and_the_original_wall_time(
+    manifest, observation
+):
     offset = timezone(timedelta(hours=3))
     non_utc = replace(observation, observed_at=OBSERVED_AT.astimezone(offset))
     assessment = assess(manifest, non_utc, task_id="consumer", input_id="input-a")
-    projected = derive_input_availability_observation(assessment, source_revision=2)
+    projected = derive_input_availability_observation(
+        assessment, source_incarnation_id="process-a", source_revision=2
+    )
 
     assert projected == InputAvailabilityObservation(
-        TARGET, "consumer", "input-a", 4, 2, OBSERVED_AT, manifest.content_hash, 5,
+        TARGET,
+        "consumer",
+        "input-a",
+        4,
+        "process-a",
+        2,
+        OBSERVED_AT,
+        manifest.content_hash,
+        5,
     )
     assert projected.observed_at.tzinfo is UTC
     assert projected.source_revision != non_utc.source_revision
     empty_cache = assess(manifest, make_observation(manifest))
-    projected_empty = derive_input_availability_observation(empty_cache, source_revision=3)
+    projected_empty = derive_input_availability_observation(
+        empty_cache, source_incarnation_id="process-a", source_revision=3
+    )
     assert projected_empty.available_verified_bytes == 0

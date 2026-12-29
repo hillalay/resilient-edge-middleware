@@ -25,14 +25,15 @@ class ExecutionStatus(StrEnum):
 class ExecutionState:
     """Observation scoped to a task, execution attempt, and reporting worker.
 
-    The worker supplies source_revision for this observation stream within
-    its current source incarnation. Timestamps record reported wall time.
+    The worker supplies source_revision for the stream in source_stream_key,
+    which a restart replaces. Timestamps record reported wall time.
     """
 
     task_id: str
     execution_id: str
     worker_node_id: str
     status: ExecutionStatus
+    source_incarnation_id: str
     source_revision: int
     observed_at: datetime
     progress_bps: int | None = None
@@ -46,6 +47,7 @@ class ExecutionState:
         validate_identifier(self.worker_node_id, "worker_node_id")
         if type(self.status) is not ExecutionStatus:
             raise TypeError("status must be an ExecutionStatus member")
+        validate_identifier(self.source_incarnation_id, "source_incarnation_id")
         validate_nonnegative_int(self.source_revision, "source_revision")
         if self.progress_bps is not None:
             validate_nonnegative_int(self.progress_bps, "progress_bps")
@@ -59,3 +61,7 @@ class ExecutionState:
             object.__setattr__(self, "started_at", as_utc(self.started_at, "started_at"))
         if self.finished_at is not None:
             object.__setattr__(self, "finished_at", as_utc(self.finished_at, "finished_at"))
+
+    @property
+    def source_stream_key(self) -> tuple[str, str, str, str]:
+        return self.task_id, self.execution_id, self.worker_node_id, self.source_incarnation_id

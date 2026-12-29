@@ -25,6 +25,7 @@ değerlerini JSON string olarak serileştiren bir `StrEnum`'dur. Girişimin
 | `started_at` | UTC `datetime` veya `None` | Çalışanın bildirdiği girişim başlangıç zamanı. | Teşhis amacıyla raporla birlikte taşıma. |
 | `finished_at` | UTC `datetime` veya `None` | Çalışanın bildirdiği girişim bitiş zamanı. | Teşhis amacıyla raporla birlikte taşıma. |
 | `failure_code` | `str` veya `None` | Çalışanın girişim için bildirdiği makinece okunabilir hata kodu. | Kod ile kaynak girişimi birlikte taşıma. |
+| `source_incarnation_id` | `str` | Raporu üreten çalışan sürecinin kimliği. Süreç yeniden başladığında çağıran yeni bir kimlik verir. | Eski ve yeni sayaç akışlarını ayrı tutma. |
 | `source_revision` | Negatif olmayan `int`, birimsiz | Çalışan, kendi kaynak örneği içinde `(task_id, execution_id, worker_node_id)` akışı için sağlar. | Kaynak örneği ve akış doğrulanınca akış içi tekrarları tanıma. |
 | `observed_at` | UTC `datetime` | Çağıranın, kaynak raporunun gözlem zamanı olarak sağladığı fiziksel zaman. | Teşhis amacıyla kaynak raporuyla birlikte taşıma. |
 
@@ -40,6 +41,7 @@ boş olamaz. Kod sözlüğü ve durum geçişleri sonraki Execution sözleşmesi
 | `observer_node_id` | `str` | Gözlemi üreten düğümün kimliği. | Raporları düğüme göre ayrı tutma ve kaynağı doğrulama. |
 | `observed_status` | `TaskStatus` | Gözlemci düğümün o görev için gördüğü durum. | Düğüm bazında rapor saklama ve yetki kaydıyla ayrı değerlendirme. |
 | `known_execution_ids` | `tuple[str, ...]` | Gözlemcinin bildiği girişim kimlikleri. Boş tuple, bu gözlemde girişim kimliği bildirilmediğini ifade eder. | Kimlik referanslarını girişim kayıtlarıyla ilişkilendirme. |
+| `source_incarnation_id` | `str` | Gözlemi üreten sürecin kimliği. Süreç yeniden başladığında çağıran yeni bir kimlik verir. | Eski ve yeni sayaç akışlarını ayrı tutma. |
 | `source_revision` | Negatif olmayan `int`, birimsiz | Gözlemci, kendi kaynak örneği içinde `(task_id, observer_node_id)` akışı için sağlar. | Kaynak örneği ve akış doğrulanınca akış içi tekrarları tanıma. |
 | `observed_at` | UTC `datetime` | Çağıranın yerel gözlem için sağladığı fiziksel zaman. | Teşhis amacıyla gözlemle birlikte taşıma. |
 
@@ -57,6 +59,7 @@ bildiği girişim listesi kısmi olabilir.
 | `expected_content_hash` | `str` veya `None`, SHA-256 | Çağıranın tanım veya girdi bağından sağladığı beklenen içerik özeti. Öneksiz 64 onaltılık hane, küçük harfle saklanır. | Bilinen içerik sürümlerini ayrı tutma ve Phase 6 bağını doğrulama. |
 | `expected_size_bytes` | Negatif olmayan `int` veya `None`, bayt | Çağıranın girdi tanımı veya bağından aldığı beklenen toplam boyut. | Aynı içerik bağındaki beklenen boyutla karşılaştırma. |
 | `available_verified_bytes` | Negatif olmayan `int`, bayt | Gözlemci düğümün yerelde doğrulanmış olarak bildirdiği bayt miktarı. | Düğüm, görev, girdi ve içerik sürümü kapsamında rapor saklama. |
+| `source_incarnation_id` | `str` | Özeti üreten ve sayacını tutan sürecin kimliği. Süreç yeniden başladığında çağıran yeni bir kimlik verir. | Eski ve yeni sayaç akışlarını ayrı tutma. |
 | `source_revision` | Negatif olmayan `int`, birimsiz | Gözlemci, kendi kaynak örneği içinde `(node_id, task_id, input_id, expected_content_hash)` akışı için sağlar. | Kaynak örneği ve akış doğrulanınca akış içi tekrarları tanıma. |
 | `observed_at` | UTC `datetime` | Çağıranın yerel girdi gözlemi için sağladığı fiziksel zaman. | Teşhis amacıyla gözlemle birlikte taşıma. |
 
@@ -71,23 +74,47 @@ belirlendiğinde önceki bayt sayısı yeni sürüme kendiliğinden bağlanmaz.
 
 `source_revision` çağıranın sağladığı kaynak içi bir sayaç değeridir. Kapsamı,
 yukarıdaki kayıt anahtarı ve sayacı üreten sürecin o anki örneğiyle sınırlıdır.
+Bu kapsamı üç modelin `source_stream_key` özelliği verir.
 Değer global epoch, fencing token, version vector veya düğümler arası sıra
 olarak yorumlanamaz. Model bir önceki kayda bakmadan revizyonun tipini ve
-aralığını doğrular. Süreç yeniden başladığında sayaç sıfırlanabilir ya da aynı
-düğüm kimliğiyle çakışabilir. İleriki senkronizasyon sözleşmesi için üreticinin
-sağladığı ve süreç örneği boyunca sabit kalan bir `source_incarnation_id` alanı
-önerilir. Bu alan eski ve yeni sayaç akışlarının karışmasını önlemeye yönelik
-bir kaynak kimliği olur. Akışların karşılaştırılması, kaynak örneğinin
-ayırt edilebilmesine bağlıdır.
+aralığını doğrular. Süreç yeniden başladığında sayaç sıfırlanabilir. Bu nedenle
+üç gözlem modeli, üreticinin sağladığı ve süreç örneği boyunca sabit kalan
+zorunlu bir `source_incarnation_id` taşır. Yeniden başlayan sürecin `0` revizyonu
+ile önceki sürecin `57` revizyonu ayrı akışlardadır ve birbirini geçersiz kılmaz.
 
-Phase 6.3 düğüm içerik gözleminde `source_incarnation_id` alanı açıkça taşınır.
-Bu kayıt için revizyon kapsamı düğüm, içerik hash'i, parçalama boyutu ve kaynak
-örneğidir. Phase 4 görev girdisi özetinin revizyon kapsamı yukarıdaki gibi
-kalır. Özetin kaynak örneğini çağıran taşıma bağlamında korur.
+`source_revision` yalnız aynı `source_stream_key` içinde karşılaştırılır. Kimlik
+opaktır. Hangi süreç örneğinin daha yeni olduğu kimlikten, revizyondan veya
+fiziksel zamandan çıkarılamaz. Bu sözleşme böyle bir sıra tanımlamaz.
+
+Phase 6.3 düğüm içerik gözleminin revizyon kapsamı düğüm, içerik hash'i,
+parçalama boyutu ve kaynak örneğidir. Phase 4 görev girdisi özetinin sayacı
+ayrıdır. Özet, kaynak gözlemin değil kendi sayacını tutan sürecin kimliğini taşır.
 
 Zamanlar çağıran tarafından sağlanır ve UTC'ye normalleştirilir. Aynı düğümde
 bile duvar saati ayarlanabilir. Başlangıç, bitiş ve gözlem zamanları birbirinden
 bağımsız doğrulanır. Olay sırası veya yetki çıkarımı bu alanlara dayanamaz.
+
+## Girdi erişilebilirliğinin tazeliği
+
+`InputAvailabilityObservation` anlık bir yerel ölçümdür. Alıcı, gözlemi aldığı
+andaki kendi monoton saat değerini kaydın dışında tutar. Gözlem şu iki durumdan
+biri gerçekleşince bayat sayılır.
+
+- Alındığı andan itibaren monoton saate göre TTL süresi geçer.
+- Gönderen düğümle bağlantı kopar.
+
+Bayat gözlem, yenilenmeden aktarım sırası veya atama kararında kullanılmaz.
+Tazelik `observed_at` alanından hesaplanmaz, çünkü bu alan başka bir cihazın
+duvar saatidir. TTL değeri deneylerde belirlenir.
+
+Yenilenme, gönderen düğümün aynı akışta daha büyük bir `source_revision` ile ya da
+yeni bir `source_incarnation_id` ile yeni ölçüm göndermesidir. Daha önce alınmış
+kaydın tekrar gelmesi süreyi baştan başlatmaz.
+
+**Açık konu.** Çevrimdışı deney doğrulayıcısı `validate_information`
+([contracts.py](../../src/edge_middleware/evaluation/contracts.py)), TTL'yi gözlem
+anından (`observed_ms`) hesaplar. Buradaki kural ise alınma anını kullanır. İki
+ölçünün nasıl uyumlu hale getirileceği belirlenmedi.
 
 ## Senkronizasyon ve yetki sınırları
 
@@ -116,7 +143,7 @@ bağımsız doğrulanır. Olay sırası veya yetki çıkarımı bu alanlara daya
 Phase 6.3, `(task_id, input_id)` bağını seçilen içerik manifesti ve hedef
 düğüm gözlemiyle eşleştirir. Bilinen sonuçtan `InputAvailabilityObservation`
 özeti türetilebilir. Özet kaynak gözlemin UTC zamanını korur ve kendi görev
-girdisi akışının revizyonunu alır. Bilinmeyen gözlem için özet üretilmez.
+girdisi akışının süreç kimliğini ve revizyonunu alır. Bilinmeyen gözlem için özet üretilmez.
 Tam içerik doğrulaması ve eksik chunk bilgisi ayrı değerlendirmede tutulur.
 [Düğümde içerik erişilebilirliği ve girdi hazırlığı](node_content_availability_contract.md)
 
@@ -126,8 +153,8 @@ Tam içerik doğrulaması ve eksik chunk bilgisi ayrı değerlendirmede tutulur.
 `TypeError`, geçersiz değerler `ValueError` üretir. Boş veya yalnızca boşluk
 içeren kimlikler ve hata kodları reddedilir. Sayısal alanlar `bool` kabul etmez.
 Durum alanları kendi enum üyelerini gerektirir. Zaman damgaları saat dilimi
-bilgisi taşımalıdır. Bilinen girişim kimlikleri sıralı bir koleksiyondan tuple'a
-kopyalanır ve yinelenen kimlikler reddedilir. SHA-256 biçimi Phase 3 ile uyumludur.
+bilgisi taşımalıdır. Bilinen girişim kimlikleri bir diziden tuple'a kopyalanıp
+sıralanır, yinelenen kimlikler reddedilir. Geliş sırası anlam taşımaz. SHA-256 biçimi Phase 3 ile uyumludur.
 
 Kayıtların doğruluğu için kaynak doğrulaması, referansların varlığı, sayacın
 geçmişi, içerik doğrulaması, görev geçişi ve yetki gibi dış bilgiler gerekir.

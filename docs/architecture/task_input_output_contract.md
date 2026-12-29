@@ -20,7 +20,7 @@ işlemlerdir. [İçerik manifesti ve chunk sözleşmesi](content_manifest_contra
 | `OutputManifest` | `output_manifest_id`, `task_id` | `str`. `manifest_key`, mantıksal görev ve çağıranın verdiği opak çıktı paketi kimliğinden oluşur. |
 | `OutputManifest` | `execution_id`, `worker_node_id` | `str`. Görev kapsamındaki yürütme girişiminin ve bildirimi yapan çalışanın kimliği. |
 | `OutputManifest` | `ownership_ref` | `RoutineClaimRef` veya `CriticalAuthorizationRef`. Aynı göreve ilişkin sahiplik kaydının referansı. |
-| `OutputManifest` | `outputs` | `OutputEntry` dizisi. Kurucu tuple olarak saklar. Boş tuple, veri çıktısı olmayan açık bir paketi temsil eder. Çıktılar `output_id` ile seçilir. |
+| `OutputManifest` | `outputs` | `OutputEntry` dizisi. Kurucu `output_id` değerine göre sıralı tuple olarak saklar. Boş tuple, veri çıktısı olmayan açık bir paketi temsil eder. Çıktılar `output_id` ile seçilir. |
 
 Kimlikler boş olmayan metin olarak ve olduğu gibi saklanır. Hash'ler öneksiz
 64 ASCII hex hane olarak alınır ve küçük harfe normalleştirilir. Bilinen
