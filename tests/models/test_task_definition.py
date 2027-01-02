@@ -11,12 +11,11 @@ from edge_middleware.models.task_policy import (
     resolve_task_policy,
 )
 
-
 CREATED_AT = datetime(2026, 11, 26, 9, tzinfo=UTC)
 
 
-def make_task(**overrides):
-    values = {
+def required_task_fields():
+    return {
         "task_id": "aggregate-1",
         "task_type": "aggregate",
         "security_class": TaskSecurityClass.ROUTINE,
@@ -25,8 +24,20 @@ def make_task(**overrides):
         "priority": 25,
         "created_at": CREATED_AT,
     }
+
+
+def make_task(**overrides):
+    values = required_task_fields()
     values.update(overrides)
     return TaskDefinition(**values)
+
+
+@pytest.mark.parametrize("field", required_task_fields())
+def test_missing_required_task_field(field):
+    values = required_task_fields()
+    del values[field]
+    with pytest.raises(TypeError, match=field):
+        TaskDefinition(**values)
 
 
 def test_independent_task_uses_caller_identity_and_time():
