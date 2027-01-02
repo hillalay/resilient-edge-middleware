@@ -893,3 +893,182 @@ def test_critical_cancel_binding_and_result_are_outside_the_routine_engine(
     decision = engine.accept_result(**(submission | {"manifest": manifest}))
     assert (decision.outcome, decision.reason) == ("rejected", "unsupported_task_class")
     assert engine.get_status(task.task_id) is TaskStatus.RUNNING
+
+
+@pytest.mark.parametrize("field", ["task_id", "worker_node_id"])
+def test_bid_requires_both_identifiers(field):
+    fields = {"task_id": "task", "worker_node_id": "worker"}
+    del fields[field]
+    with pytest.raises(TypeError, match=field):
+        LocalBid(**fields)
+
+
+@pytest.mark.parametrize("field", ["task_id", "worker_node_id"])
+@pytest.mark.parametrize(
+    ("value", "error"),
+    [("", ValueError), (" \t", ValueError), (None, TypeError), (1, TypeError), (True, TypeError)],
+)
+def test_bid_rejects_invalid_identifiers(field, value, error):
+    fields = {"task_id": "task", "worker_node_id": "worker"}
+    fields[field] = value
+    with pytest.raises(error, match=field):
+        LocalBid(**fields)
+
+
+@pytest.mark.parametrize(("suggestion", "expected"), [(None, "Z"), ("a", "a"), ("0", "Z")])
+def test_duplicate_bids_do_not_weight_selection(engine, task, suggestion, expected):
+    bids = [LocalBid(task.task_id, worker) for worker in ("a", "Z", "a", "a")]
+    bids.extend([LocalBid("other", "0")] * 2)
+    status, claim = engine.assign_initial(
+        task, TaskStatus.CREATED, bids, coordinator_suggestion=suggestion
+    )
+    assert status is TaskStatus.ASSIGNED
+    assert claim.owner_node_id == expected
+    assert engine.get_status("other") is None
+
+
+def test_conflicting_definition_cannot_replace_or_cancel_execution(engine, task, started_claim):
+    changed = replace(task, priority=task.priority + 1)
+    assert engine.assign_initial(changed, TaskStatus.CREATED, []) == (TaskStatus.RUNNING, None)
+    with pytest.raises(ValueError):
+        engine.cancel_task(changed)
+    assert engine.get_status(task.task_id) is TaskStatus.RUNNING
+    assert engine.start_execution(claim_ref(started_claim)) == started_claim
+
+
+@pytest.mark.parametrize("started", [False, True])
+def test_retries_cannot_renew_or_revive_claim(engine, task, clock, initial_claim, started):
+    ref = claim_ref(initial_claim)
+    current = engine.start_execution(ref) if started else initial_claim
+    status = TaskStatus.RUNNING if started else TaskStatus.ASSIGNED
+    bids = [LocalBid(task.task_id, "worker-b")]
+    for elapsed, expired in [(4, False), (5, False), (1, True), (1, True)]:
+        clock.advance(elapsed)
+        assert engine.assign_initial(task, TaskStatus.CREATED, bids) == (status, current)
+        assert engine.get_status(task.task_id) is status
+        if expired:
+            assert engine.start_execution(ref) is None
+    _, replacement = engine.reassign_expired(task, bids)
+    assert replacement.predecessor_claim == ref
+    assert replacement.owner_node_id == "worker-b"
+
+
+def test_unknown_reassignment_does_not_create_task(engine, task):
+    bids = [LocalBid(task.task_id, "worker-b")]
+    assert engine.reassign_expired(task, bids) == (TaskStatus.CREATED, None)
+    assert engine.get_status(task.task_id) is None
+
+
+@pytest.mark.parametrize("bad_evidence", ["non_mapping", "short_tuple", "bad_chunk"])
+def test_invalid_evidence_does_not_reserve_manifest_key(engine, task, started_claim, bad_evidence):
+    first = result_submission(started_claim, manifest_id="shared", data=b"first")
+    digest, (content, _) = next(iter(first["output_content"].items()))
+    first["output_content"] = {
+        "non_mapping": [],
+        "short_tuple": {digest: (content,)},
+        "bad_chunk": {digest: (content, ("first",))},
+    }[bad_evidence]
+    rejected = engine.accept_result(**first)
+    assert (rejected.outcome, rejected.reason) == ("rejected", "output_content_invalid")
+    assert rejected.candidate_verification == "invalid"
+    assert rejected.accepted_status is None
+    assert engine.get_status(task.task_id) is TaskStatus.RUNNING
+
+    valid = result_submission(started_claim, manifest_id="shared", data=b"second")
+    accepted = engine.accept_result(**valid)
+    assert accepted.outcome == "accepted"
+    assert accepted.manifest == valid["manifest"]
+    assert engine.get_status(task.task_id) is TaskStatus.COMPLETED
+
+
+def test_invalid_manifest_and_late_sender_cannot_change_winner(engine, task, started_claim):
+    submission = result_submission(started_claim)
+    invalid = engine.accept_result(**(submission | {"manifest": {}}))
+    assert (invalid.outcome, invalid.reason) == ("rejected", "invalid_manifest")
+    assert engine.get_status(task.task_id) is TaskStatus.RUNNING
+    winner = engine.accept_result(**submission)
+    assert winner.outcome == "accepted"
+    late = engine.accept_result(**(submission | {"sender_node_id": "other"}))
+    assert (late.outcome, late.reason) == ("rejected", "sender_mismatch")
+    assert late.accepted_status is None
+    assert late.manifest is None
+    assert engine.get_status(task.task_id) is TaskStatus.COMPLETED
+    assert engine.accept_result(**submission).event is winner.event
+
+
+def test_replays_preserve_winner_and_stop_list_after_conflict(engine, task, clock, started_claim):
+    clock.advance(10)
+    replacement = engine.start_execution(claim_ref(reassign_to_worker_b(engine, task)))
+    submission = result_submission(replacement, manifest_id="shared")
+    winner = engine.accept_result(**submission)
+    assert winner.outcome == "accepted"
+    stops = (started_claim.execution_id,)
+    assert engine.get_stop_execution_ids(task.task_id) == stops
+    old = result_submission(started_claim, manifest_id="shared")
+    for candidate, expected in [
+        (old, "conflict"),
+        (submission, "duplicate"),
+        (submission, "duplicate"),
+    ]:
+        decision = engine.accept_result(**candidate)
+        assert decision.outcome == expected
+        assert decision.accepted_status == "accepted"
+        assert decision.event is winner.event
+        assert decision.manifest is winner.manifest
+        assert engine.get_status(task.task_id) is TaskStatus.COMPLETED
+        assert engine.get_stop_execution_ids(task.task_id) == stops
+
+
+def test_binding_guards_preserve_original_input(engine, task):
+    task = replace(task, input_refs=(InputRequirementRef("input"),))
+    content = make_content(b"input")
+    binding = InputBinding(task.task_id, "input", content.content_hash)
+    with pytest.raises(TypeError):
+        engine.bind_input(task, binding, None)
+    engine.bind_input(task, binding, content)
+    with pytest.raises(ValueError):
+        engine.bind_input(replace(task, task_type="other"), binding, content)
+    _, claim = engine.assign_initial(task, TaskStatus.CREATED, [LocalBid(task.task_id, "worker")])
+    ref = claim_ref(claim)
+    assert engine.start_execution(ref, input_bindings=None) is None
+    started = engine.start_execution(ref, input_bindings=[binding])
+    invalid = engine.accept_result(**result_submission(started, bindings="input"))
+    assert (invalid.outcome, invalid.reason) == ("rejected", "input_bindings_mismatch")
+    assert (
+        engine.accept_result(**result_submission(started, bindings=[binding])).outcome == "accepted"
+    )
+    with pytest.raises(ValueError):
+        engine.bind_input(task, binding, content)
+    assert engine.get_status(task.task_id) is TaskStatus.COMPLETED
+
+
+def test_reassignment_and_cancellation_are_task_local(engine, task, clock, started_claim):
+    other = replace(task, task_id="other")
+    clock.advance(5)
+    _, claim = engine.assign_initial(
+        other, TaskStatus.CREATED, [LocalBid(other.task_id, started_claim.owner_node_id)]
+    )
+    other_run = engine.start_execution(claim_ref(claim))
+    clock.advance(5)
+    replacement = reassign_to_worker_b(engine, task)
+    assert replacement.predecessor_claim == claim_ref(started_claim)
+    assert engine.get_status(other.task_id) is TaskStatus.RUNNING
+    assert engine.start_execution(claim_ref(claim)) == other_run
+
+    assert engine.cancel_task(task) is TaskStatus.CANCELLED
+    late = engine.accept_result(**result_submission(started_claim, manifest_id="shared"))
+    assert (late.outcome, late.reason) == ("rejected", "task_cancelled")
+    assert late.accepted_status is None
+    assert engine.heartbeat(claim_ref(claim), other_run.execution_id)
+    winner = engine.accept_result(**result_submission(other_run, manifest_id="shared"))
+    assert winner.outcome == "accepted"
+    assert winner.event.task_id == other.task_id
+    assert winner.event.payload.execution_id == other_run.execution_id
+    assert engine.get_status(other.task_id) is TaskStatus.COMPLETED
+    assert engine.get_status(task.task_id) is TaskStatus.CANCELLED
+
+
+def test_raw_status_cannot_grant_ownership(engine, task):
+    _, claim = engine.assign_initial(task, "created", [LocalBid(task.task_id, "worker")])
+    assert claim is None
+    assert engine.get_status(task.task_id) is None
